@@ -6,7 +6,8 @@ class DashboardPage extends StatelessWidget {
   static const Color _brandRed = Color(0xFFFD4A3A);
   static const Color _topBar = Color(0xFFF8F1E6);
   static const Color _sidebar = Color(0xFFF6F7F9);
-  static const Color _contentBg = Color(0xFFF1F5FA);
+  static const Color _contentBg = Color(0xFFF3F6FB);
+  static const Color _iconGrey = Color(0xFF6B7280);
 
   @override
   Widget build(BuildContext context) {
@@ -15,6 +16,7 @@ class DashboardPage extends StatelessWidget {
       body: Row(
         children: const [
           _Sidebar(),
+          VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE5E7EB)),
           Expanded(child: _MainArea()),
         ],
       ),
@@ -28,24 +30,30 @@ class _Sidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 200,
+      width: 240,
       color: DashboardPage._sidebar,
-      child: Column(
-        children: [
-            const SizedBox(height: 72),
-            _NavItem(
-              icon: Icons.home_outlined,
-              label: 'Home',
-              selected: true,
-            ),
-            _SectionHeader('User Management'),
-            _NavItem(icon: Icons.category_outlined, label: 'Categories'),
-            _Expandable(
-              header: const _NavItem(icon: Icons.event_outlined, label: 'Events'),
-              children: const [SizedBox(height: 8)],
-            ),
-            _NavItem(icon: Icons.notifications_none, label: 'Notifications'),
-        ],
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            children: [
+              const SizedBox(height: 8),
+              _NavItem(
+                icon: Icons.home_outlined,
+                label: 'Home',
+                selected: true,
+              ),
+              const SizedBox(height: 8),
+              const _SectionHeader('User Management'),
+              _NavItem(icon: Icons.category_outlined, label: 'Categories'),
+              _Expandable(
+                header: const _NavItem(icon: Icons.event_outlined, label: 'Events'),
+                children: const [SizedBox(height: 8)],
+              ),
+              _NavItem(icon: Icons.notifications_none, label: 'Notifications'),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -68,7 +76,7 @@ class _MainArea extends StatelessWidget {
             children: [
               Image.asset(
                 'assets/SG_Happenings_Logo_Vertical.png',
-                fit: BoxFit.contain,
+                height: 32,
                 filterQuality: FilterQuality.medium,
               ),
             ],
@@ -98,9 +106,9 @@ class _MainArea extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.05),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
+                            color: Colors.black.withOpacity(0.04),
+                            blurRadius: 12,
+                            offset: const Offset(0, 6),
                           ),
                         ],
                       ),
@@ -150,32 +158,44 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color bg = selected ? Colors.white : Colors.transparent;
+    final List<BoxShadow> shadows = selected
+        ? [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.06),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ]
+        : const [];
     return Container(
       height: 48,
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: shadows,
       ),
-      child: Row(
-        children: [
-          const SizedBox(width: 12),
-          Icon(icon, color: Colors.black54, size: 20),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-            ),
-          ),
-          if (label == 'Events')
-            const Padding(
-              padding: EdgeInsets.only(right: 12),
-              child: Icon(Icons.expand_more, size: 18, color: Colors.black45),
-            )
-          else
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Icon(icon, color: DashboardPage._iconGrey, size: 20),
             const SizedBox(width: 12),
-        ],
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+              ),
+            ),
+            if (label == 'Events' || label == 'User Management')
+              const Icon(Icons.expand_more, size: 18, color: Color(0xFF9CA3AF))
+            else
+              const SizedBox.shrink(),
+          ],
+        ),
       ),
     );
   }
@@ -187,28 +207,7 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-      child: Row(
-        children: [
-          const Icon(Icons.person_outline, size: 18, color: Colors.black45),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: const TextStyle(fontSize: 14, color: Colors.black87),
-                  ),
-                ),
-                const Icon(Icons.expand_more, size: 18, color: Colors.black45),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+    return _NavItem(icon: Icons.person_outline, label: title);
   }
 }
 
