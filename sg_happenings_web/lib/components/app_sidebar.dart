@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../pages/dashboard/dashboard_page.dart';
-import '../pages/user_management/user_management.dart';
+import '../pages/user_management/user_management_page.dart';
+import '../pages/add_user/add_user_page.dart';
 
 class AppSidebar extends StatelessWidget {
   final String currentPage;
@@ -76,6 +77,7 @@ class AppSidebar extends StatelessWidget {
                 icon: Icons.description_outlined,
                 label: 'Event Poster Management',
                 selected: currentPage == 'event_poster_management',
+                isSubItem: true,
                 onTap: () {
                   // TODO: Navigate to Event Poster Management page
                   _showComingSoonDialog(context, 'Event Poster Management');

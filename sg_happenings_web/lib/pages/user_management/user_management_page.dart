@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../components/app_sidebar.dart';
+import '../add_user/add_user_page.dart';
 
 class UserManagementPage extends StatelessWidget {
   const UserManagementPage({super.key});
@@ -178,7 +179,14 @@ class _MainArea extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 12),
                                 OutlinedButton.icon(
-                                  onPressed: () {},
+                                  onPressed: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => const AddUserPage(),
+                                      ),
+                                    );
+                                  },
                                   icon: const Icon(Icons.person_add, size: 16),
                                   label: const Text('Add User'),
                                   style: OutlinedButton.styleFrom(
