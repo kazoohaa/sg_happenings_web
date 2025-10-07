@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../pages/dashboard/dashboard_page.dart';
 import '../pages/user_management/user_management_page.dart';
-import '../pages/add_user/add_user_page.dart';
+import '../pages/event_poster_management/event_poster_management.dart';
 
 class AppSidebar extends StatelessWidget {
   final String currentPage;
@@ -75,12 +75,18 @@ class AppSidebar extends StatelessWidget {
               ),
               _NavItem(
                 icon: Icons.description_outlined,
-                label: 'Event Poster Management',
+                label: 'Event Poster Verification',
                 selected: currentPage == 'event_poster_management',
                 isSubItem: true,
                 onTap: () {
-                  // TODO: Navigate to Event Poster Management page
-                  _showComingSoonDialog(context, 'Event Poster Management');
+                  if (currentPage != 'event_poster_management') {
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const EventPosterManagementPage(),
+                      ),
+                    );
+                  }
                 },
               ),
               _NavItem(
