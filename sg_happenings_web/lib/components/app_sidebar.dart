@@ -17,6 +17,8 @@ class AppSidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool _userMgmtExpanded =
+        currentPage == 'user_management' || currentPage == 'event_poster_management';
     return Container(
       width: 240,
       color: _sidebar,
@@ -58,38 +60,40 @@ class AppSidebar extends StatelessWidget {
                   }
                 },
               ),
-              _NavItem(
-                icon: Icons.people_outline,
-                label: 'Manage Users',
-                selected: currentPage == 'user_management',
-                isSubItem: true,
-                onTap: () {
-                  if (currentPage != 'user_management') {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const UserManagementPage(),
-                      ),
-                    );
-                  }
-                },
-              ),
-              _NavItem(
-                icon: Icons.description_outlined,
-                label: 'Event Poster Verification',
-                selected: currentPage == 'event_poster_management',
-                isSubItem: true,
-                onTap: () {
-                  if (currentPage != 'event_poster_management') {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const EventPosterManagementPage(),
-                      ),
-                    );
-                  }
-                },
-              ),
+              if (_userMgmtExpanded) ...[
+                _NavItem(
+                  icon: Icons.people_outline,
+                  label: 'Manage Users',
+                  selected: currentPage == 'user_management',
+                  isSubItem: true,
+                  onTap: () {
+                    if (currentPage != 'user_management') {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const UserManagementPage(),
+                        ),
+                      );
+                    }
+                  },
+                ),
+                _NavItem(
+                  icon: Icons.description_outlined,
+                  label: 'Event Poster Verification',
+                  selected: currentPage == 'event_poster_management',
+                  isSubItem: true,
+                  onTap: () {
+                    if (currentPage != 'event_poster_management') {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const EventPosterManagementPage(),
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ],
               _NavItem(
                 icon: Icons.category_outlined,
                 label: 'Categories',
