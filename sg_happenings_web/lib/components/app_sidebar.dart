@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../pages/dashboard/dashboard_page.dart';
 import '../pages/user_management/user_management_page.dart';
 import '../pages/event_poster_management/event_poster_management.dart';
+import '../pages/categories/categories_page.dart';
 
 class AppSidebar extends StatelessWidget {
   final String currentPage;
@@ -94,8 +95,14 @@ class AppSidebar extends StatelessWidget {
                 label: 'Categories',
                 selected: currentPage == 'categories',
                 onTap: () {
-                  // TODO: Navigate to Categories page
-                  _showComingSoonDialog(context, 'Categories');
+                  if (currentPage != 'categories') {
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const CategoriesPage(),
+                      ),
+                    );
+                  }
                 },
               ),
               _Expandable(

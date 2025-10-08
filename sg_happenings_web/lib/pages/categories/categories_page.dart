@@ -1,0 +1,354 @@
+import 'package:flutter/material.dart';
+import '../../components/app_sidebar.dart';
+
+class CategoriesPage extends StatelessWidget {
+  const CategoriesPage({super.key});
+
+  static const Color _brandRed = Color(0xFFFD4A3A);
+  static const Color _topBar = Color(0xFFF8F1E6);
+  static const Color _contentBg = Color(0xFFF3F6FB);
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Row(
+        children: const [
+          AppSidebar(currentPage: 'categories'),
+          VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE5E7EB)),
+          Expanded(child: _MainArea()),
+        ],
+      ),
+    );
+  }
+}
+
+class _MainArea extends StatelessWidget {
+  const _MainArea();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          height: 64,
+          color: CategoriesPage._topBar,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          alignment: Alignment.centerLeft,
+          child: Row(
+            children: [
+              Image.asset(
+                'assets/SG_Happenings_Logo_Vertical.png',
+                height: 32,
+                filterQuality: FilterQuality.medium,
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: Container(
+            color: CategoriesPage._contentBg,
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Categories',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF111827),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Expanded(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.04),
+                            blurRadius: 12,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  width: 4,
+                                  height: 20,
+                                  margin: const EdgeInsets.only(right: 12),
+                                  decoration: BoxDecoration(
+                                    color: CategoriesPage._brandRed,
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                ),
+                                const Expanded(
+                                  child: Text(
+                                    'List of Categories',
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF374151),
+                                    ),
+                                  ),
+                                ),
+                                _AddCategoryButton(),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Container(
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      border: Border.all(color: const Color(0xFFD1D5DB)),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Row(
+                                      children: const [
+                                        SizedBox(width: 12),
+                                        Expanded(
+                                          child: TextField(
+                                            decoration: InputDecoration(
+                                              hintText: 'Search',
+                                              border: InputBorder.none,
+                                              hintStyle: TextStyle(
+                                                color: Color(0xFF9CA3AF),
+                                                fontSize: 14,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        Padding(
+                                          padding: EdgeInsets.only(right: 8),
+                                          child: Icon(Icons.qr_code_scanner, size: 18, color: Color(0xFF9CA3AF)),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                ElevatedButton(
+                                  onPressed: () {},
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: CategoriesPage._brandRed,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                  ),
+                                  child: const Text('Search'),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 20),
+                            Expanded(
+                              child: Scrollbar(
+                                thumbVisibility: true,
+                                child: SingleChildScrollView(
+                                  scrollDirection: Axis.vertical,
+                                  child: SingleChildScrollView(
+                                    scrollDirection: Axis.horizontal,
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(minWidth: 1200),
+                                      child: _CategoriesTable(),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AddCategoryButton extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return ElevatedButton.icon(
+      onPressed: () {},
+      style: ElevatedButton.styleFrom(
+        backgroundColor: Colors.white,
+        foregroundColor: const Color(0xFF111827),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: const BorderSide(color: Color(0xFFE5E7EB)),
+        ),
+        elevation: 0,
+      ),
+      icon: Icon(Icons.view_list_rounded, color: CategoriesPage._brandRed, size: 18),
+      label: const Text('Add Category'),
+    );
+  }
+}
+
+class _CategoriesTable extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final List<Map<String, String>> rows = [
+      {
+        'id': 'ID-01',
+        'name': 'Promotions',
+        'desc': 'For deals or promotions',
+        'createdBy': 'Jason Castro',
+        'createdOn': '13 July',
+      },
+      {
+        'id': 'ID-02',
+        'name': 'Cultural',
+        'desc': 'For cultural events (e.g. hari ...',
+        'createdBy': 'Jason Castro',
+        'createdOn': '13 July',
+      },
+      {
+        'id': 'ID-03',
+        'name': 'Sports',
+        'desc': 'For recreational sport events',
+        'createdBy': 'Jason Castro',
+        'createdOn': '13 July',
+      },
+      {
+        'id': 'ID-04',
+        'name': 'Pop-up',
+        'desc': 'For pop-up booth events',
+        'createdBy': 'Jason Castro',
+        'createdOn': '13 July',
+      },
+      {
+        'id': 'ID-05',
+        'name': 'Performances',
+        'desc': 'For performances like conce...',
+        'createdBy': 'Jason Castro',
+        'createdOn': '15 July',
+      },
+    ];
+
+    return Table(
+      border: TableBorder.all(color: const Color(0xFFE5E7EB)),
+      columnWidths: const {
+        0: FixedColumnWidth(100),
+        1: FixedColumnWidth(160),
+        2: FixedColumnWidth(380),
+        3: FixedColumnWidth(150),
+        4: FixedColumnWidth(120),
+        5: FixedColumnWidth(100),
+      },
+      children: [
+        TableRow(
+          decoration: const BoxDecoration(
+            color: Color(0xFFF9FAFB),
+            border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
+          ),
+          children: const [
+            _HeaderCell('Category ID'),
+            _HeaderCell('Name'),
+            _HeaderCell('Description'),
+            _HeaderCell('Created By'),
+            _HeaderCell('Created On'),
+            _HeaderCell('Actions'),
+          ],
+        ),
+        ...rows.map((r) => TableRow(
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
+          ),
+          children: [
+            _Cell(r['id'] ?? ''),
+            _Cell(r['name'] ?? ''),
+            _Cell(r['desc'] ?? ''),
+            _Cell(r['createdBy'] ?? ''),
+            _Cell(r['createdOn'] ?? ''),
+            _Cell.actions(),
+          ],
+        )),
+      ],
+    );
+  }
+}
+
+class _HeaderCell extends StatelessWidget {
+  const _HeaderCell(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        children: [
+          Text(
+            text,
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 14,
+              color: Color(0xFF374151),
+            ),
+          ),
+          const SizedBox(width: 4),
+          const Icon(Icons.expand_more, size: 16, color: Color(0xFF9CA3AF)),
+        ],
+      ),
+    );
+  }
+}
+
+class _Cell extends StatelessWidget {
+  const _Cell(this.text, {this.isActions = false});
+  const _Cell.actions() : this('', isActions: true);
+  final String text;
+  final bool isActions;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isActions) {
+      return Padding(
+        padding: const EdgeInsets.all(8),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            IconButton(
+              onPressed: () {},
+              icon: const Icon(Icons.edit, size: 18, color: Color(0xFFFD4A3A)),
+            ),
+            IconButton(
+              onPressed: () {},
+              icon: const Icon(Icons.delete_outline, size: 18, color: Color(0xFFFD4A3A)),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: Text(
+        text,
+        style: const TextStyle(fontSize: 14, color: Color(0xFF374151)),
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+  }
+}
+
+
