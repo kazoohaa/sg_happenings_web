@@ -4,6 +4,7 @@ import '../pages/user_management/user_management_page.dart';
 import '../pages/event_poster_management/event_poster_management.dart';
 import '../pages/categories/categories_page.dart';
 import '../pages/events/events_page.dart';
+import '../pages/notifications/notifications_page.dart';
 
 class AppSidebar extends StatelessWidget {
   final String currentPage;
@@ -133,8 +134,14 @@ class AppSidebar extends StatelessWidget {
                 label: 'Notifications',
                 selected: currentPage == 'notifications',
                 onTap: () {
-                  // TODO: Navigate to Notifications page
-                  _showComingSoonDialog(context, 'Notifications');
+      if (currentPage != 'notifications') {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const NotificationsPage(),
+          ),
+        );
+      }
                 },
               ),
             ],
@@ -144,25 +151,7 @@ class AppSidebar extends StatelessWidget {
     );
   }
 
-  void _showComingSoonDialog(BuildContext context, String pageName) {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text('$pageName Coming Soon'),
-          content: Text('The $pageName page is currently under development.'),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: const Text('OK'),
-            ),
-          ],
-        );
-      },
-    );
-  }
+  // Removed unused coming soon dialog; pages now navigate directly.
 }
 
 class _NavItem extends StatelessWidget {
