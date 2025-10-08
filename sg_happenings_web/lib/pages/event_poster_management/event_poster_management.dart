@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../components/app_sidebar.dart';
+import '../event_poster_history/event_poster_history.dart';
 
 class EventPosterManagementPage extends StatelessWidget {
   const EventPosterManagementPage({super.key});
@@ -326,7 +327,14 @@ class _MainArea extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 12),
                                 OutlinedButton(
-                                  onPressed: () {},
+                                  onPressed: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => const EventPosterHistoryPage(),
+                                      ),
+                                    );
+                                  },
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: const Color(0xFF374151),
                                     side: const BorderSide(color: Color(0xFFD1D5DB)),
