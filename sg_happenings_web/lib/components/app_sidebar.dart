@@ -3,6 +3,7 @@ import '../pages/dashboard/dashboard_page.dart';
 import '../pages/user_management/user_management_page.dart';
 import '../pages/event_poster_management/event_poster_management.dart';
 import '../pages/categories/categories_page.dart';
+import '../pages/events/events_page.dart';
 
 class AppSidebar extends StatelessWidget {
   final String currentPage;
@@ -115,8 +116,14 @@ class AppSidebar extends StatelessWidget {
                   label: 'Events',
                   selected: currentPage == 'events',
                   onTap: () {
-                    // TODO: Navigate to Events page
-                    _showComingSoonDialog(context, 'Events');
+        if (currentPage != 'events') {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const EventsPage(),
+            ),
+          );
+        }
                   },
                 ),
                 children: const [SizedBox(height: 8)],

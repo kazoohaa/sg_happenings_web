@@ -1,0 +1,413 @@
+import 'package:flutter/material.dart';
+import '../../components/app_sidebar.dart';
+
+class EventsPage extends StatelessWidget {
+  const EventsPage({super.key});
+
+  static const Color _brandRed = Color(0xFFFD4A3A);
+  static const Color _topBar = Color(0xFFF8F1E6);
+  static const Color _contentBg = Color(0xFFF3F6FB);
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Row(
+        children: const [
+          AppSidebar(currentPage: 'events'),
+          VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE5E7EB)),
+          Expanded(child: _MainArea()),
+        ],
+      ),
+    );
+  }
+}
+
+class _MainArea extends StatelessWidget {
+  const _MainArea();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          height: 64,
+          color: EventsPage._topBar,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          alignment: Alignment.centerLeft,
+          child: Row(
+            children: [
+              Image.asset(
+                'assets/SG_Happenings_Logo_Vertical.png',
+                height: 32,
+                filterQuality: FilterQuality.medium,
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: Container(
+            color: EventsPage._contentBg,
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Breadcrumb title
+                  Row(
+                    children: const [
+                      Text(
+                        'Events',
+                        style: TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF111827),
+                        ),
+                      ),
+                      SizedBox(width: 8),
+                      Icon(Icons.chevron_right, size: 20, color: EventsPage._brandRed),
+                      SizedBox(width: 8),
+                      Text(
+                        'List of Events',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          color: EventsPage._brandRed,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  // Filter By
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.04),
+                          blurRadius: 12,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 4,
+                                height: 20,
+                                margin: const EdgeInsets.only(right: 12),
+                                decoration: BoxDecoration(
+                                  color: EventsPage._brandRed,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                              const Text(
+                                'Filter By',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF374151),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            children: [
+                              // Start Date
+                              Expanded(
+                                child: _InputBox(
+                                  hint: 'Start Date',
+                                  trailing: const Icon(Icons.calendar_today, size: 16, color: Color(0xFF9CA3AF)),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              // End Date
+                              Expanded(
+                                child: _InputBox(
+                                  hint: 'End Date',
+                                  trailing: const Icon(Icons.calendar_today, size: 16, color: Color(0xFF9CA3AF)),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              // Category
+                              Expanded(
+                                child: _InputBox(
+                                  hint: 'Category',
+                                  trailing: const Icon(Icons.expand_more, size: 16, color: Color(0xFF9CA3AF)),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              ElevatedButton(
+                                onPressed: () {},
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: EventsPage._brandRed,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                ),
+                                child: const Text('Search'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  // List of Events
+                  Expanded(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.04),
+                            blurRadius: 12,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  width: 4,
+                                  height: 20,
+                                  margin: const EdgeInsets.only(right: 12),
+                                  decoration: BoxDecoration(
+                                    color: EventsPage._brandRed,
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                ),
+                                const Expanded(
+                                  child: Text(
+                                    'List of Events',
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF374151),
+                                    ),
+                                  ),
+                                ),
+                                _AddEventButton(),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                const Expanded(child: _InputBox(hint: 'Search', trailing: Icon(Icons.qr_code_scanner, size: 18, color: Color(0xFF9CA3AF)))) ,
+                                const SizedBox(width: 12),
+                                ElevatedButton(
+                                  onPressed: () {},
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: EventsPage._brandRed,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                  ),
+                                  child: const Text('Search'),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            Expanded(
+                              child: Scrollbar(
+                                thumbVisibility: true,
+                                child: SingleChildScrollView(
+                                  scrollDirection: Axis.vertical,
+                                  child: SingleChildScrollView(
+                                    scrollDirection: Axis.horizontal,
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(minWidth: 1100),
+                                      child: _EventsTable(),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _InputBox extends StatelessWidget {
+  const _InputBox({required this.hint, this.trailing});
+  final String hint;
+  final Widget? trailing;
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 40,
+      decoration: BoxDecoration(
+        border: Border.all(color: const Color(0xFFD1D5DB)),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          const SizedBox(width: 12),
+          const Expanded(
+            child: TextField(
+              decoration: InputDecoration(
+                hintText: '',
+                border: InputBorder.none,
+                hintStyle: TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
+              ),
+            ),
+          ),
+          if (trailing != null) Padding(padding: const EdgeInsets.only(right: 8), child: trailing!),
+        ],
+      ),
+    );
+  }
+}
+
+class _AddEventButton extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return ElevatedButton.icon(
+      onPressed: () {},
+      style: ElevatedButton.styleFrom(
+        backgroundColor: Colors.white,
+        foregroundColor: const Color(0xFF111827),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: const BorderSide(color: Color(0xFFE5E7EB)),
+        ),
+        elevation: 0,
+      ),
+      icon: Icon(Icons.event, color: EventsPage._brandRed, size: 18),
+      label: const Text('Add Event'),
+    );
+  }
+}
+
+class _EventsTable extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final List<Map<String, String>> rows = [
+      {
+        'id': 'ID-01', 'name': 'Promotions', 'desc': 'Test test test', 'category': 'Promotions', 'by': 'Jason Castro', 'on': '13 July'
+      },
+      {
+        'id': 'ID-02', 'name': 'Takashimaya', 'desc': 'Test test test', 'category': 'Cultural', 'by': 'Jason Castro', 'on': '13 July'
+      },
+      {
+        'id': 'ID-03', 'name': 'Rachel', 'desc': 'Test test test', 'category': 'Sports', 'by': 'Jason Castro', 'on': '13 July'
+      },
+      {
+        'id': 'ID-04', 'name': 'Tiffany Wong', 'desc': 'Test test test', 'category': 'Pop-up', 'by': 'Jason Castro', 'on': '13 July'
+      },
+      {
+        'id': 'ID-05', 'name': 'Raj', 'desc': 'Test test test', 'category': 'Performances', 'by': 'Jason Castro', 'on': '15 July'
+      },
+    ];
+
+    return Table(
+      border: TableBorder.all(color: const Color(0xFFE5E7EB)),
+      columnWidths: const {
+        0: FixedColumnWidth(100),
+        1: FixedColumnWidth(160),
+        2: FixedColumnWidth(280),
+        3: FixedColumnWidth(160),
+        4: FixedColumnWidth(150),
+        5: FixedColumnWidth(120),
+      },
+      children: [
+        TableRow(
+          decoration: const BoxDecoration(
+            color: Color(0xFFF9FAFB),
+            border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
+          ),
+          children: const [
+            _HeaderCell('Event ID'),
+            _HeaderCell('Name'),
+            _HeaderCell('Description'),
+            _HeaderCell('Category'),
+            _HeaderCell('Created By'),
+            _HeaderCell('Created On'),
+          ],
+        ),
+        ...rows.map((r) => TableRow(
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
+          ),
+          children: [
+            _Cell(r['id'] ?? ''),
+            _Cell(r['name'] ?? ''),
+            _Cell(r['desc'] ?? ''),
+            _Cell(r['category'] ?? ''),
+            _Cell(r['by'] ?? ''),
+            _Cell(r['on'] ?? ''),
+          ],
+        )),
+      ],
+    );
+  }
+}
+
+class _HeaderCell extends StatelessWidget {
+  const _HeaderCell(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        children: [
+          Text(
+            text,
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 14,
+              color: Color(0xFF374151),
+            ),
+          ),
+          const SizedBox(width: 4),
+          const Icon(Icons.expand_more, size: 16, color: Color(0xFF9CA3AF)),
+        ],
+      ),
+    );
+  }
+}
+
+class _Cell extends StatelessWidget {
+  const _Cell(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: Text(
+        text,
+        style: const TextStyle(fontSize: 14, color: Color(0xFF374151)),
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+  }
+}
+
+
