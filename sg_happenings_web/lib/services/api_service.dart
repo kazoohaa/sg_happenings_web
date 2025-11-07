@@ -1,0 +1,65 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import '../config/api_config.dart';
+
+class ApiService {
+  static String get baseUrl => ApiConfig.baseUrl;
+
+  static Uri _buildUri(String endpoint) {
+    final url = endpoint.startsWith('http') 
+        ? endpoint 
+        : '$baseUrl${endpoint.startsWith('/') ? endpoint : '/$endpoint'}';
+    return Uri.parse(url);
+  }
+
+  static Future<Map<String, dynamic>> _handleResponse(http.Response response) async {
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      if (response.body.isEmpty) {
+        return {};
+      }
+      return json.decode(response.body) as Map<String, dynamic>;
+    } else {
+      throw Exception('API Error: ${response.statusCode} - ${response.body}');
+    }
+  }
+
+  // Health check endpoint
+  static Future<Map<String, dynamic>> checkHealth() async {
+    final response = await http.get(_buildUri('/health'));
+    return _handleResponse(response);
+  }
+
+  // Example: Login endpoint (update when you have the actual endpoint)
+  static Future<Map<String, dynamic>> login(String email, String password) async {
+    final response = await http.post(
+      _buildUri('/auth/login'),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({
+        'email': email,
+        'password': password,
+      }),
+    );
+    return _handleResponse(response);
+  }
+
+  // Generic GET request
+  static Future<Map<String, dynamic>> get(String endpoint) async {
+    final response = await http.get(_buildUri(endpoint));
+    return _handleResponse(response);
+  }
+
+  // Generic POST request
+  static Future<Map<String, dynamic>> post(
+    String endpoint,
+    Map<String, dynamic> data,
+  ) async {
+    final response = await http.post(
+      _buildUri(endpoint),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode(data),
+    );
+    return _handleResponse(response);
+  }
+}
+
+
