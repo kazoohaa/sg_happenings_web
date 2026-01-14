@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../components/app_sidebar.dart';
-import '../send_notifications/send_notifications_page.dart';
+import '../../core/router/routes.dart';
 
 class NotificationsPage extends StatelessWidget {
   const NotificationsPage({super.key});
@@ -15,7 +16,7 @@ class NotificationsPage extends StatelessWidget {
       backgroundColor: Colors.white,
       body: Row(
         children: const [
-          AppSidebar(currentPage: 'notifications'),
+          AppSidebar(currentPage: Routes.notifications),
           VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE5E7EB)),
           Expanded(child: _MainArea()),
         ],
@@ -268,12 +269,7 @@ class _SendNotificationButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return ElevatedButton.icon(
       onPressed: () {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const SendNotificationsPage(),
-          ),
-        );
+        context.go(Routes.sendNotifications);
       },
       style: ElevatedButton.styleFrom(
         backgroundColor: Colors.white,

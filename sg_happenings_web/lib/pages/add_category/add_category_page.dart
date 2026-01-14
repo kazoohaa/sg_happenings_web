@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../components/app_sidebar.dart';
-import '../categories/categories_page.dart';
+import '../../core/router/routes.dart';
 
 class AddCategoryPage extends StatefulWidget {
   const AddCategoryPage({super.key});
@@ -30,7 +31,7 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
       backgroundColor: Colors.white,
       body: Row(
         children: [
-          const AppSidebar(currentPage: 'categories'),
+          const AppSidebar(currentPage: Routes.categories),
           const VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE5E7EB)),
           Expanded(
             child: Column(
@@ -172,10 +173,7 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
                                       children: [
                                         TextButton(
                                           onPressed: () {
-                                            Navigator.pushReplacement(
-                                              context,
-                                              MaterialPageRoute(builder: (context) => const CategoriesPage()),
-                                            );
+                                            context.go(Routes.categories);
                                           },
                                           style: TextButton.styleFrom(
                                             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),

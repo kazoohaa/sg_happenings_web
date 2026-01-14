@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../dashboard/dashboard_page.dart';
+import 'package:go_router/go_router.dart';
+import '../../core/router/routes.dart';
 
 /// Login page resembling the provided mockup.
 class LoginPage extends StatelessWidget {
@@ -164,11 +165,7 @@ class _LoginFormState extends State<_LoginForm> {
                   ),
                   onPressed: () {
                     if (_formKey.currentState?.validate() ?? false) {
-                      Navigator.of(context).pushReplacement(
-                        MaterialPageRoute(
-                          builder: (_) => const DashboardPage(),
-                        ),
-                      );
+                      context.go(Routes.dashboard);
                     }
                   },
                   child: const Text('Login'),

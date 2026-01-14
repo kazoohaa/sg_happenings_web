@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../components/app_sidebar.dart';
-import '../add_category/add_category_page.dart';
+import '../../core/router/routes.dart';
 
 class CategoriesPage extends StatelessWidget {
   const CategoriesPage({super.key});
@@ -15,7 +16,7 @@ class CategoriesPage extends StatelessWidget {
       backgroundColor: Colors.white,
       body: Row(
         children: const [
-          AppSidebar(currentPage: 'categories'),
+          AppSidebar(currentPage: Routes.categories),
           VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE5E7EB)),
           Expanded(child: _MainArea()),
         ],
@@ -189,12 +190,7 @@ class _AddCategoryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return ElevatedButton.icon(
       onPressed: () {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const AddCategoryPage(),
-          ),
-        );
+        context.go(Routes.addCategory);
       },
       style: ElevatedButton.styleFrom(
         backgroundColor: Colors.white,

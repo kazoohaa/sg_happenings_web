@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../components/app_sidebar.dart';
-import '../event_poster_history/event_poster_history.dart';
+import '../../core/router/routes.dart';
 
 class EventPosterManagementPage extends StatelessWidget {
   const EventPosterManagementPage({super.key});
@@ -15,7 +16,7 @@ class EventPosterManagementPage extends StatelessWidget {
       backgroundColor: Colors.white,
       body: Row(
         children: const [
-          AppSidebar(currentPage: 'event_poster_management'),
+          AppSidebar(currentPage: Routes.eventPosterManagement),
           VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE5E7EB)),
           Expanded(child: _MainArea()),
         ],
@@ -328,12 +329,7 @@ class _MainArea extends StatelessWidget {
                                 const SizedBox(width: 12),
                                 OutlinedButton(
                                   onPressed: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) => const EventPosterHistoryPage(),
-                                      ),
-                                    );
+                                    context.push(Routes.eventPosterHistory);
                                   },
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: const Color(0xFF374151),

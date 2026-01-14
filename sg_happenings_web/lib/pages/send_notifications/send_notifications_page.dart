@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../components/app_sidebar.dart';
-import '../notifications/notifications_page.dart';
+import '../../core/router/routes.dart';
 
 class SendNotificationsPage extends StatefulWidget {
   const SendNotificationsPage({super.key});
@@ -30,7 +31,7 @@ class _SendNotificationsPageState extends State<SendNotificationsPage> {
       backgroundColor: Colors.white,
       body: Row(
         children: [
-          const AppSidebar(currentPage: 'notifications'),
+          const AppSidebar(currentPage: Routes.notifications),
           const VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE5E7EB)),
           Expanded(
             child: Column(
@@ -171,10 +172,7 @@ class _SendNotificationsPageState extends State<SendNotificationsPage> {
                                       children: [
                                         TextButton(
                                           onPressed: () {
-                                            Navigator.pushReplacement(
-                                              context,
-                                              MaterialPageRoute(builder: (context) => const NotificationsPage()),
-                                            );
+                                            context.go(Routes.notifications);
                                           },
                                           style: TextButton.styleFrom(
                                             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),

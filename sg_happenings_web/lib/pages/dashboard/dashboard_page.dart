@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../components/app_sidebar.dart';
+import '../../core/router/routes.dart';
 
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key});
@@ -14,7 +15,7 @@ class DashboardPage extends StatelessWidget {
       backgroundColor: Colors.white,
       body: Row(
         children: const [
-          AppSidebar(currentPage: 'dashboard'),
+          AppSidebar(currentPage: Routes.dashboard),
           VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE5E7EB)),
           Expanded(child: _MainArea()),
         ],

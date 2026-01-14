@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../components/app_sidebar.dart';
+import '../../core/router/routes.dart';
 
 class EventPosterHistoryPage extends StatelessWidget {
   const EventPosterHistoryPage({super.key});
@@ -14,7 +15,7 @@ class EventPosterHistoryPage extends StatelessWidget {
       backgroundColor: Colors.white,
       body: Row(
         children: const [
-          AppSidebar(currentPage: 'event_poster_management'),
+          AppSidebar(currentPage: Routes.eventPosterManagement),
           VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE5E7EB)),
           Expanded(child: _MainArea()),
         ],

@@ -1,10 +1,6 @@
 import 'package:flutter/material.dart';
-import '../pages/dashboard/dashboard_page.dart';
-import '../pages/user_management/user_management_page.dart';
-import '../pages/event_poster_management/event_poster_management.dart';
-import '../pages/categories/categories_page.dart';
-import '../pages/events/events_page.dart';
-import '../pages/notifications/notifications_page.dart';
+import 'package:go_router/go_router.dart';
+import '../core/router/routes.dart';
 
 class AppSidebar extends StatelessWidget {
   final String currentPage;
@@ -20,7 +16,7 @@ class AppSidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool _userMgmtExpanded =
-        currentPage == 'user_management' || currentPage == 'event_poster_management';
+        currentPage == Routes.userManagement || currentPage == Routes.eventPosterManagement;
     return Container(
       width: 240,
       color: _sidebar,
@@ -33,15 +29,10 @@ class AppSidebar extends StatelessWidget {
               _NavItem(
                 icon: Icons.home_outlined,
                 label: 'Home',
-                selected: currentPage == 'dashboard',
+                selected: currentPage == Routes.dashboard,
                 onTap: () {
-                  if (currentPage != 'dashboard') {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const DashboardPage(),
-                      ),
-                    );
+                  if (currentPage != Routes.dashboard) {
+                    context.go(Routes.dashboard);
                   }
                 },
               ),
@@ -49,16 +40,11 @@ class AppSidebar extends StatelessWidget {
               _NavItem(
                 icon: Icons.person_outline,
                 label: 'User Management',
-                selected: currentPage == 'user_management',
+                selected: currentPage == Routes.userManagement,
                 hasDropdown: true,
                 onTap: () {
-                  if (currentPage != 'user_management') {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const UserManagementPage(),
-                      ),
-                    );
+                  if (currentPage != Routes.userManagement) {
+                    context.go(Routes.userManagement);
                   }
                 },
               ),
@@ -66,32 +52,22 @@ class AppSidebar extends StatelessWidget {
                 _NavItem(
                   icon: Icons.people_outline,
                   label: 'Manage Users',
-                  selected: currentPage == 'user_management',
+                  selected: currentPage == Routes.userManagement,
                   isSubItem: true,
                   onTap: () {
-                    if (currentPage != 'user_management') {
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const UserManagementPage(),
-                        ),
-                      );
+                    if (currentPage != Routes.userManagement) {
+                      context.go(Routes.userManagement);
                     }
                   },
                 ),
                 _NavItem(
                   icon: Icons.description_outlined,
                   label: 'Event Poster Verification',
-                  selected: currentPage == 'event_poster_management',
+                  selected: currentPage == Routes.eventPosterManagement,
                   isSubItem: true,
                   onTap: () {
-                    if (currentPage != 'event_poster_management') {
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const EventPosterManagementPage(),
-                        ),
-                      );
+                    if (currentPage != Routes.eventPosterManagement) {
+                      context.go(Routes.eventPosterManagement);
                     }
                   },
                 ),
@@ -99,15 +75,10 @@ class AppSidebar extends StatelessWidget {
               _NavItem(
                 icon: Icons.category_outlined,
                 label: 'Categories',
-                selected: currentPage == 'categories',
+                selected: currentPage == Routes.categories,
                 onTap: () {
-                  if (currentPage != 'categories') {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const CategoriesPage(),
-                      ),
-                    );
+                  if (currentPage != Routes.categories) {
+                    context.go(Routes.categories);
                   }
                 },
               ),
@@ -115,16 +86,11 @@ class AppSidebar extends StatelessWidget {
                 header: _NavItem(
                   icon: Icons.event_outlined,
                   label: 'Events',
-                  selected: currentPage == 'events',
+                  selected: currentPage == Routes.events,
                   onTap: () {
-        if (currentPage != 'events') {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const EventsPage(),
-            ),
-          );
-        }
+                    if (currentPage != Routes.events) {
+                      context.go(Routes.events);
+                    }
                   },
                 ),
                 children: const [SizedBox(height: 8)],
@@ -132,16 +98,11 @@ class AppSidebar extends StatelessWidget {
               _NavItem(
                 icon: Icons.notifications_none,
                 label: 'Notifications',
-                selected: currentPage == 'notifications',
+                selected: currentPage == Routes.notifications,
                 onTap: () {
-      if (currentPage != 'notifications') {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const NotificationsPage(),
-          ),
-        );
-      }
+                  if (currentPage != Routes.notifications) {
+                    context.go(Routes.notifications);
+                  }
                 },
               ),
             ],

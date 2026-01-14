@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../components/app_sidebar.dart';
-import '../add_user/add_user_page.dart';
+import '../../core/router/routes.dart';
 
 class UserManagementPage extends StatelessWidget {
   const UserManagementPage({super.key});
@@ -15,7 +16,7 @@ class UserManagementPage extends StatelessWidget {
       backgroundColor: Colors.white,
       body: Row(
         children: const [
-          AppSidebar(currentPage: 'user_management'),
+          AppSidebar(currentPage: Routes.userManagement),
           VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE5E7EB)),
           Expanded(child: _MainArea()),
         ],
@@ -180,12 +181,7 @@ class _MainArea extends StatelessWidget {
                                 const SizedBox(width: 12),
                                 OutlinedButton.icon(
                                   onPressed: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) => const AddUserPage(),
-                                      ),
-                                    );
+                                    context.push(Routes.addUser);
                                   },
                                   icon: const Icon(Icons.person_add, size: 16),
                                   label: const Text('Add User'),
