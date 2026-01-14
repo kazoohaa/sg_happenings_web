@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../components/app_sidebar.dart';
+import '../../components/app_top_bar.dart';
 import '../../core/router/routes.dart';
 
 class CategoriesPage extends StatelessWidget {
   const CategoriesPage({super.key});
 
   static const Color _brandRed = Color(0xFFFD4A3A);
-  static const Color _topBar = Color(0xFFF8F1E6);
   static const Color _contentBg = Color(0xFFF3F6FB);
 
   @override
@@ -33,21 +33,7 @@ class _MainArea extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          height: 64,
-          color: CategoriesPage._topBar,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          alignment: Alignment.centerLeft,
-          child: Row(
-            children: [
-              Image.asset(
-                'assets/SG_Happenings_Logo_Vertical.png',
-                height: 32,
-                filterQuality: FilterQuality.medium,
-              ),
-            ],
-          ),
-        ),
+        const AppTopBar(),
         Expanded(
           child: Container(
             color: CategoriesPage._contentBg,

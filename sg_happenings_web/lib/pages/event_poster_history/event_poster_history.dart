@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../components/app_sidebar.dart';
+import '../../components/app_top_bar.dart';
 import '../../core/router/routes.dart';
 
 class EventPosterHistoryPage extends StatelessWidget {
@@ -32,21 +33,7 @@ class _MainArea extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          height: 64,
-          color: EventPosterHistoryPage._topBar,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          alignment: Alignment.centerLeft,
-          child: Row(
-            children: [
-              Image.asset(
-                'assets/SG_Happenings_Logo_Vertical.png',
-                height: 32,
-                filterQuality: FilterQuality.medium,
-              ),
-            ],
-          ),
-        ),
+        const AppTopBar(),
         Expanded(
           child: Container(
             color: EventPosterHistoryPage._contentBg,

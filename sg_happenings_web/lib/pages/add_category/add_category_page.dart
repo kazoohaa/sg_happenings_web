@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../components/app_sidebar.dart';
+import '../../components/app_top_bar.dart';
 import '../../core/router/routes.dart';
 
 class AddCategoryPage extends StatefulWidget {
@@ -37,21 +38,7 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  height: 64,
-                  color: _topBar,
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  alignment: Alignment.centerLeft,
-                  child: Row(
-                    children: [
-                      Image.asset(
-                        'assets/SG_Happenings_Logo_Vertical.png',
-                        height: 32,
-                        filterQuality: FilterQuality.medium,
-                      ),
-                    ],
-                  ),
-                ),
+                const AppTopBar(),
                 Expanded(
                   child: Container(
                     color: _contentBg,
