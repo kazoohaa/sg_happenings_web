@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/router/routes.dart';
+import '../../services/api_service.dart';
 
 /// Login page resembling the provided mockup.
 class LoginPage extends StatelessWidget {
@@ -163,9 +164,24 @@ class _LoginFormState extends State<_LoginForm> {
                     ),
                     elevation: 0,
                   ),
-                  onPressed: () {
+                  onPressed: () async {
                     if (_formKey.currentState?.validate() ?? false) {
-                      context.go(Routes.dashboard);
+                      try {
+                        await ApiService.login(
+                          _emailController.text.trim(),
+                          _passwordController.text,
+                        );
+                        if (mounted) context.go(Routes.dashboard);
+                      } catch (e) {
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Login failed: ${e.toString().replaceFirst('Exception: ', '')}'),
+                              backgroundColor: LoginPage._brandRed,
+                            ),
+                          );
+                        }
+                      }
                     }
                   },
                   child: const Text('Login'),
