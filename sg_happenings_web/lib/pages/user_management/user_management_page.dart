@@ -3,12 +3,12 @@ import 'package:go_router/go_router.dart';
 import '../../components/app_sidebar.dart';
 import '../../components/app_top_bar.dart';
 import '../../core/router/routes.dart';
+import '../../services/api_service.dart';
 
 class UserManagementPage extends StatelessWidget {
   const UserManagementPage({super.key});
 
   static const Color _brandRed = Color(0xFFFD4A3A);
-  static const Color _topBar = Color(0xFFF8F1E6);
   static const Color _contentBg = Color(0xFFF3F6FB);
 
   @override
@@ -186,12 +186,56 @@ class _MainArea extends StatelessWidget {
                             const SizedBox(height: 20),
                             // User table
                             Expanded(
-                              child: SingleChildScrollView(
-                                child: Column(
-                                  children: [
-                                    _UserTable(),
-                                  ],
-                                ),
+                              child: FutureBuilder<Map<String, dynamic>>(
+                                future: ApiService.get('users'),
+                                builder: (context, snapshot) {
+                                  if (snapshot.connectionState == ConnectionState.waiting) {
+                                    return const Center(child: CircularProgressIndicator(color: Color(0xFFFD4A3A)));
+                                  }
+                                  if (snapshot.hasError) {
+                                    return Center(
+                                      child: Column(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Icon(Icons.error_outline, size: 48, color: Colors.grey[600]),
+                                          const SizedBox(height: 16),
+                                          Text(
+                                            'Failed to load users',
+                                            style: TextStyle(fontSize: 16, color: Colors.grey[700]),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            snapshot.error.toString().replaceFirst('Exception: ', ''),
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  }
+                                  final data = snapshot.data ?? {};
+                                  final raw = (data['users'] as List?) ?? [];
+                                  final users = raw.map<Map<String, dynamic>>((e) {
+                                    final m = Map<String, dynamic>.from(e as Map);
+                                    final status = (m['status'] ?? 'Active').toString();
+                                    return {
+                                      'id': (m['id'] ?? '').toString(),
+                                      'name': (m['name'] ?? '').toString(),
+                                      'email': (m['email'] ?? '').toString(),
+                                      'role': (m['role'] ?? '').toString(),
+                                      'createdOn': (m['created_on'] ?? '').toString(),
+                                      'status': status,
+                                      'statusColor': status == 'Active' ? const Color(0xFF10B981) : const Color(0xFF6B7280),
+                                    };
+                                  }).toList();
+                                  return SingleChildScrollView(
+                                    child: Column(
+                                      children: [
+                                        _UserTable(users: users),
+                                      ],
+                                    ),
+                                  );
+                                },
                               ),
                             ),
                           ],
@@ -210,56 +254,11 @@ class _MainArea extends StatelessWidget {
 }
 
 class _UserTable extends StatelessWidget {
+  const _UserTable({required this.users});
+  final List<Map<String, dynamic>> users;
+
   @override
   Widget build(BuildContext context) {
-    final List<Map<String, dynamic>> users = [
-      {
-        'id': 'ID-01',
-        'name': 'Jason Castro',
-        'email': 'Jason@gmail.com',
-        'role': 'Admin',
-        'createdOn': '13 July',
-        'status': 'Active',
-        'statusColor': const Color(0xFF10B981),
-      },
-      {
-        'id': 'ID-02',
-        'name': 'John Cena',
-        'email': 'Cenaaaa@gmail.com',
-        'role': 'Event Poster',
-        'createdOn': '13 July',
-        'status': 'Active',
-        'statusColor': const Color(0xFF10B981),
-      },
-      {
-        'id': 'ID-03',
-        'name': 'Selena',
-        'email': 'Kyle123@outlook.com',
-        'role': 'User',
-        'createdOn': '13 July',
-        'status': 'Active',
-        'statusColor': const Color(0xFF10B981),
-      },
-      {
-        'id': 'ID-04',
-        'name': 'Tiffany Wong',
-        'email': 'Tif@email.com',
-        'role': 'User',
-        'createdOn': '13 July',
-        'status': 'Suspended',
-        'statusColor': const Color(0xFF6B7280),
-      },
-      {
-        'id': 'ID-05',
-        'name': 'Raj',
-        'email': 'heyitsraj@outlook.com',
-        'role': 'User',
-        'createdOn': '15 July',
-        'status': 'Active',
-        'statusColor': const Color(0xFF10B981),
-      },
-    ];
-
     return Table(
       border: TableBorder.all(color: const Color(0xFFE5E7EB)),
       columnWidths: const {

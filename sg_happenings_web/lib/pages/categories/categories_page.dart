@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../components/app_sidebar.dart';
 import '../../components/app_top_bar.dart';
 import '../../core/router/routes.dart';
+import '../../services/api_service.dart';
 
 class CategoriesPage extends StatelessWidget {
   const CategoriesPage({super.key});
@@ -142,18 +143,59 @@ class _MainArea extends StatelessWidget {
                             ),
                             const SizedBox(height: 20),
                             Expanded(
-                              child: Scrollbar(
-                                thumbVisibility: true,
-                                child: SingleChildScrollView(
-                                  scrollDirection: Axis.vertical,
-                                  child: SingleChildScrollView(
-                                    scrollDirection: Axis.horizontal,
-                                    child: ConstrainedBox(
-                                      constraints: const BoxConstraints(minWidth: 1200),
-                                      child: _CategoriesTable(),
+                              child: FutureBuilder<Map<String, dynamic>>(
+                                future: ApiService.get('categories'),
+                                builder: (context, snapshot) {
+                                  if (snapshot.connectionState == ConnectionState.waiting) {
+                                    return const Center(child: CircularProgressIndicator(color: Color(0xFFFD4A3A)));
+                                  }
+                                  if (snapshot.hasError) {
+                                    return Center(
+                                      child: Column(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Icon(Icons.error_outline, size: 48, color: Colors.grey[600]),
+                                          const SizedBox(height: 16),
+                                          Text(
+                                            'Failed to load categories',
+                                            style: TextStyle(fontSize: 16, color: Colors.grey[700]),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            snapshot.error.toString().replaceFirst('Exception: ', ''),
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  }
+                                  final data = snapshot.data ?? {};
+                                  final raw = (data['categories'] as List?) ?? [];
+                                  final rows = raw.map<Map<String, String>>((e) {
+                                    final m = Map<String, dynamic>.from(e as Map);
+                                    return {
+                                      'id': (m['id'] ?? '').toString(),
+                                      'name': (m['name'] ?? '').toString(),
+                                      'desc': (m['description'] ?? '').toString(),
+                                      'createdBy': (m['created_by'] ?? '').toString(),
+                                      'createdOn': (m['created_on'] ?? '').toString(),
+                                    };
+                                  }).toList();
+                                  return Scrollbar(
+                                    thumbVisibility: true,
+                                    child: SingleChildScrollView(
+                                      scrollDirection: Axis.vertical,
+                                      child: SingleChildScrollView(
+                                        scrollDirection: Axis.horizontal,
+                                        child: ConstrainedBox(
+                                          constraints: const BoxConstraints(minWidth: 1200),
+                                          child: _CategoriesTable(rows: rows),
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ),
+                                  );
+                                },
                               ),
                             ),
                           ],
@@ -195,46 +237,11 @@ class _AddCategoryButton extends StatelessWidget {
 }
 
 class _CategoriesTable extends StatelessWidget {
+  const _CategoriesTable({required this.rows});
+  final List<Map<String, String>> rows;
+
   @override
   Widget build(BuildContext context) {
-    final List<Map<String, String>> rows = [
-      {
-        'id': 'ID-01',
-        'name': 'Promotions',
-        'desc': 'For deals or promotions',
-        'createdBy': 'Jason Castro',
-        'createdOn': '13 July',
-      },
-      {
-        'id': 'ID-02',
-        'name': 'Cultural',
-        'desc': 'For cultural events (e.g. hari ...',
-        'createdBy': 'Jason Castro',
-        'createdOn': '13 July',
-      },
-      {
-        'id': 'ID-03',
-        'name': 'Sports',
-        'desc': 'For recreational sport events',
-        'createdBy': 'Jason Castro',
-        'createdOn': '13 July',
-      },
-      {
-        'id': 'ID-04',
-        'name': 'Pop-up',
-        'desc': 'For pop-up booth events',
-        'createdBy': 'Jason Castro',
-        'createdOn': '13 July',
-      },
-      {
-        'id': 'ID-05',
-        'name': 'Performances',
-        'desc': 'For performances like conce...',
-        'createdBy': 'Jason Castro',
-        'createdOn': '15 July',
-      },
-    ];
-
     return Table(
       border: TableBorder.all(color: const Color(0xFFE5E7EB)),
       columnWidths: const {

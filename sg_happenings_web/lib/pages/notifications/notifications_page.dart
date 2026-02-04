@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../components/app_sidebar.dart';
 import '../../components/app_top_bar.dart';
 import '../../core/router/routes.dart';
+import '../../services/api_service.dart';
 
 class NotificationsPage extends StatelessWidget {
   const NotificationsPage({super.key});
@@ -143,18 +144,60 @@ class _MainArea extends StatelessWidget {
                             ),
                             const SizedBox(height: 16),
                             Expanded(
-                              child: Scrollbar(
-                                thumbVisibility: true,
-                                child: SingleChildScrollView(
-                                  scrollDirection: Axis.vertical,
-                                  child: SingleChildScrollView(
-                                    scrollDirection: Axis.horizontal,
-                                    child: ConstrainedBox(
-                                      constraints: const BoxConstraints(minWidth: 1150),
-                                      child: _NotificationsTable(),
+                              child: FutureBuilder<Map<String, dynamic>>(
+                                future: ApiService.get('notifications'),
+                                builder: (context, snapshot) {
+                                  if (snapshot.connectionState == ConnectionState.waiting) {
+                                    return const Center(child: CircularProgressIndicator(color: Color(0xFFFD4A3A)));
+                                  }
+                                  if (snapshot.hasError) {
+                                    return Center(
+                                      child: Column(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Icon(Icons.error_outline, size: 48, color: Colors.grey[600]),
+                                          const SizedBox(height: 16),
+                                          Text(
+                                            'Failed to load notifications',
+                                            style: TextStyle(fontSize: 16, color: Colors.grey[700]),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            snapshot.error.toString().replaceFirst('Exception: ', ''),
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  }
+                                  final data = snapshot.data ?? {};
+                                  final raw = (data['notifications'] as List?) ?? [];
+                                  final rows = raw.map<Map<String, String>>((e) {
+                                    final m = Map<String, dynamic>.from(e as Map);
+                                    return {
+                                      'id': (m['id'] ?? '').toString(),
+                                      'title': (m['title'] ?? '').toString(),
+                                      'desc': (m['description'] ?? '').toString(),
+                                      'type': (m['type'] ?? '').toString(),
+                                      'by': (m['created_by'] ?? '').toString(),
+                                      'on': (m['created_on'] ?? '').toString(),
+                                    };
+                                  }).toList();
+                                  return Scrollbar(
+                                    thumbVisibility: true,
+                                    child: SingleChildScrollView(
+                                      scrollDirection: Axis.vertical,
+                                      child: SingleChildScrollView(
+                                        scrollDirection: Axis.horizontal,
+                                        child: ConstrainedBox(
+                                          constraints: const BoxConstraints(minWidth: 1150),
+                                          child: _NotificationsTable(rows: rows),
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ),
+                                  );
+                                },
                               ),
                             ),
                           ],
@@ -274,16 +317,11 @@ class _SendNotificationButton extends StatelessWidget {
 }
 
 class _NotificationsTable extends StatelessWidget {
+  const _NotificationsTable({required this.rows});
+  final List<Map<String, String>> rows;
+
   @override
   Widget build(BuildContext context) {
-    final List<Map<String, String>> rows = [
-      {'id': 'ID-01', 'title': 'Promotions', 'desc': 'Test test test', 'type': 'Update', 'by': 'Jason Castro', 'on': '13 July'},
-      {'id': 'ID-02', 'title': 'Takashimaya', 'desc': 'Test test test', 'type': 'Cultural', 'by': 'Jason Castro', 'on': '13 July'},
-      {'id': 'ID-03', 'title': 'Rachel', 'desc': 'Test test test', 'type': 'Sports', 'by': 'Jason Castro', 'on': '13 July'},
-      {'id': 'ID-04', 'title': 'Tiffany Wong', 'desc': 'Test test test', 'type': 'Pop-up', 'by': 'Jason Castro', 'on': '13 July'},
-      {'id': 'ID-05', 'title': 'Raj', 'desc': 'Test test test', 'type': 'Performances', 'by': 'Jason Castro', 'on': '15 July'},
-    ];
-
     return Table(
       border: TableBorder.all(color: const Color(0xFFE5E7EB)),
       columnWidths: const {

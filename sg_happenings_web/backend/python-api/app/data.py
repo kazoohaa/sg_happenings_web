@@ -2,9 +2,10 @@
 
 # Users: any password works for demo. Use jason@gmail.com / password123 to login.
 USERS = [
-    {"id": "ID-01", "name": "Jason Castro", "email": "jason@gmail.com", "role": "Admin", "created_on": "13 July", "status": "Active", "password_hash": "123"},
+    {"id": "ID-01", "name": "Jason Castro", "email": "jason@gmail.com", "role": "Admin", "created_on": "13 July", "status": "Active", "password_hash": ""},
     {"id": "ID-02", "name": "John Cena", "email": "cenaaaa@gmail.com", "role": "Event Poster", "created_on": "13 July", "status": "Active", "password_hash": ""},
     {"id": "ID-03", "name": "Selena", "email": "kyle123@outlook.com", "role": "User", "created_on": "13 July", "status": "Active", "password_hash": ""},
+    {"id": "ID-04", "name": "Sam", "email": "sam@gmail.com", "role": "Event Poster", "created_on": "13 February", "status": "Active", "password_hash": "123"},
 ]
 
 CATEGORIES = [

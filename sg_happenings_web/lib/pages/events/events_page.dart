@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../components/app_sidebar.dart';
 import '../../components/app_top_bar.dart';
 import '../../core/router/routes.dart';
+import '../../services/api_service.dart';
 
 class EventsPage extends StatelessWidget {
   const EventsPage({super.key});
@@ -211,18 +212,60 @@ class _MainArea extends StatelessWidget {
                             ),
                             const SizedBox(height: 16),
                             Expanded(
-                              child: Scrollbar(
-                                thumbVisibility: true,
-                                child: SingleChildScrollView(
-                                  scrollDirection: Axis.vertical,
-                                  child: SingleChildScrollView(
-                                    scrollDirection: Axis.horizontal,
-                                    child: ConstrainedBox(
-                                      constraints: const BoxConstraints(minWidth: 1100),
-                                      child: _EventsTable(),
+                              child: FutureBuilder<Map<String, dynamic>>(
+                                future: ApiService.get('events'),
+                                builder: (context, snapshot) {
+                                  if (snapshot.connectionState == ConnectionState.waiting) {
+                                    return const Center(child: CircularProgressIndicator(color: Color(0xFFFD4A3A)));
+                                  }
+                                  if (snapshot.hasError) {
+                                    return Center(
+                                      child: Column(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Icon(Icons.error_outline, size: 48, color: Colors.grey[600]),
+                                          const SizedBox(height: 16),
+                                          Text(
+                                            'Failed to load events',
+                                            style: TextStyle(fontSize: 16, color: Colors.grey[700]),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            snapshot.error.toString().replaceFirst('Exception: ', ''),
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  }
+                                  final data = snapshot.data ?? {};
+                                  final raw = (data['events'] as List?) ?? [];
+                                  final rows = raw.map<Map<String, String>>((e) {
+                                    final m = Map<String, dynamic>.from(e as Map);
+                                    return {
+                                      'id': (m['id'] ?? '').toString(),
+                                      'name': (m['name'] ?? '').toString(),
+                                      'desc': (m['description'] ?? '').toString(),
+                                      'category': (m['category'] ?? '').toString(),
+                                      'by': (m['created_by'] ?? '').toString(),
+                                      'on': (m['created_on'] ?? '').toString(),
+                                    };
+                                  }).toList();
+                                  return Scrollbar(
+                                    thumbVisibility: true,
+                                    child: SingleChildScrollView(
+                                      scrollDirection: Axis.vertical,
+                                      child: SingleChildScrollView(
+                                        scrollDirection: Axis.horizontal,
+                                        child: ConstrainedBox(
+                                          constraints: const BoxConstraints(minWidth: 1100),
+                                          child: _EventsTable(rows: rows),
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ),
+                                  );
+                                },
                               ),
                             ),
                           ],
@@ -293,26 +336,11 @@ class _AddEventButton extends StatelessWidget {
 }
 
 class _EventsTable extends StatelessWidget {
+  const _EventsTable({required this.rows});
+  final List<Map<String, String>> rows;
+
   @override
   Widget build(BuildContext context) {
-    final List<Map<String, String>> rows = [
-      {
-        'id': 'ID-01', 'name': 'Promotions', 'desc': 'Test test test', 'category': 'Promotions', 'by': 'Jason Castro', 'on': '13 July'
-      },
-      {
-        'id': 'ID-02', 'name': 'Takashimaya', 'desc': 'Test test test', 'category': 'Cultural', 'by': 'Jason Castro', 'on': '13 July'
-      },
-      {
-        'id': 'ID-03', 'name': 'Rachel', 'desc': 'Test test test', 'category': 'Sports', 'by': 'Jason Castro', 'on': '13 July'
-      },
-      {
-        'id': 'ID-04', 'name': 'Tiffany Wong', 'desc': 'Test test test', 'category': 'Pop-up', 'by': 'Jason Castro', 'on': '13 July'
-      },
-      {
-        'id': 'ID-05', 'name': 'Raj', 'desc': 'Test test test', 'category': 'Performances', 'by': 'Jason Castro', 'on': '15 July'
-      },
-    ];
-
     return Table(
       border: TableBorder.all(color: const Color(0xFFE5E7EB)),
       columnWidths: const {
