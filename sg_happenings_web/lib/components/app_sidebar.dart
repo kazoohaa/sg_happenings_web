@@ -10,8 +10,10 @@ class AppSidebar extends StatefulWidget {
     required this.currentPage,
   });
 
-  static const Color _sidebar = Color(0xFFFFFFFF);
-  static const Color _iconGrey = Color(0xFF6B7280);
+  static const Color _sidebar = Color(0xFFF6F7FA);
+  static const Color _iconGrey = Color(0xFF374151);
+  static const Color _activeBg = Color(0xFFEEEFF2);
+  static const Color _activeFg = Color(0xFFE85D52);
 
   @override
   State<AppSidebar> createState() => _AppSidebarState();
@@ -82,7 +84,7 @@ class _AppSidebarState extends State<AppSidebar> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 240,
+      width: 300,
       color: AppSidebar._sidebar,
       child: SafeArea(
         child: SingleChildScrollView(
@@ -201,71 +203,59 @@ class _NavItemState extends State<_NavItem> {
     final bool isSubItem = widget.isSubItem;
     final bool selected = widget.selected;
 
-    // Card-like background similar to the reference screenshot.
-    final Color baseBg = selected ? const Color(0xFFEFEFF0) : Colors.white;
-    final Color hoverBg = const Color(0xFFF3F4F6);
+    final Color baseBg = selected ? AppSidebar._activeBg : Colors.transparent;
+    final Color hoverBg = const Color(0xFFEEEEF0);
     final Color effectiveBg = _isHovered && !selected ? hoverBg : baseBg;
 
     final Color subItemBg =
-        isSubItem && selected ? const Color(0xFFF3F4F6) : Colors.transparent;
+        isSubItem && selected ? AppSidebar._activeBg : Colors.transparent;
 
-    // Flatter look – very subtle elevation only when selected.
-    final List<BoxShadow> shadows = selected && !isSubItem
-        ? [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.02),
-              blurRadius: 12,
-              offset: const Offset(0, 2),
-            ),
-          ]
-        : const [];
+    final Color iconColor = selected ? AppSidebar._activeFg : AppSidebar._iconGrey;
+    final Color textColor = selected ? AppSidebar._activeFg : const Color(0xFF374151);
 
-    return MouseRegion(
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          curve: Curves.easeOut,
-          height: 52,
-          margin: EdgeInsets.symmetric(
-            horizontal: isSubItem ? 28 : 16,
-            vertical: 8,
-          ),
-          decoration: BoxDecoration(
-            color: isSubItem ? subItemBg : effectiveBg,
-            // Rounded like the example (not fully pill).
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: selected || _isHovered
-                  ? const Color(0xFFE0E3E7)
-                  : const Color(0xFFE5E7EB),
+    return Tooltip(
+      message: widget.label,
+      preferBelow: false,
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _isHovered = true),
+        onExit: (_) => setState(() => _isHovered = false),
+        child: GestureDetector(
+          onTap: widget.onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            curve: Curves.easeOut,
+            height: 52,
+            margin: EdgeInsets.symmetric(
+              horizontal: isSubItem ? 28 : 16,
+              vertical: 8,
             ),
-            boxShadow: shadows,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Icon(
-                  widget.icon,
-                  color: AppSidebar._iconGrey,
-                  size: 20,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    widget.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
+            decoration: BoxDecoration(
+              color: isSubItem ? subItemBg : effectiveBg,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Icon(
+                    widget.icon,
+                    color: iconColor,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      widget.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                        color: textColor,
+                      ),
                     ),
                   ),
-                ),
                 if (widget.hasDropdown)
                   GestureDetector(
                     onTap: widget.onToggle ?? widget.onTap,
@@ -287,6 +277,7 @@ class _NavItemState extends State<_NavItem> {
           ),
         ),
       ),
+    ),
     );
   }
 }

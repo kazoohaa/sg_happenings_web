@@ -8,8 +8,7 @@ class EventPosterManagementPage extends StatelessWidget {
   const EventPosterManagementPage({super.key});
 
   static const Color _brandRed = Color(0xFFFD4A3A);
-  static const Color _topBar = Color(0xFFF8F1E6);
-  static const Color _contentBg = Color(0xFFF3F6FB);
+  static const Color _contentBg = Color(0xFFF6F7FA);
 
   @override
   Widget build(BuildContext context) {
@@ -319,8 +318,8 @@ class _MainArea extends StatelessWidget {
                                     context.push(Routes.eventPosterHistory);
                                   },
                                   style: OutlinedButton.styleFrom(
-                                    foregroundColor: const Color(0xFF374151),
-                                    side: const BorderSide(color: Color(0xFFD1D5DB)),
+                                    foregroundColor: EventPosterManagementPage._brandRed,
+                                    side: const BorderSide(color: EventPosterManagementPage._brandRed),
                                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(8),

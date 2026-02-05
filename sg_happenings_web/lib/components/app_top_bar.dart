@@ -10,16 +10,12 @@ class AppTopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 64,
-      color: const Color(0xFFF8F1E6),
+      color: Colors.white,
       padding: const EdgeInsets.symmetric(horizontal: 20),
       alignment: Alignment.centerLeft,
       child: Row(
         children: [
-          Image.asset(
-            'assets/SG_Happenings_Logo_Vertical.png',
-            height: 32,
-            filterQuality: FilterQuality.medium,
-          ),
+          const _Logo(),
           const Spacer(),
           TextButton.icon(
             onPressed: () => context.go(Routes.login),
@@ -37,6 +33,34 @@ class AppTopBar extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Logo: red location pin with plus + "SG Happenings" text (reference style).
+class _Logo extends StatelessWidget {
+  const _Logo();
+
+  static const Color _brandRed = Color(0xFFE85D52);
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Icon(Icons.add_location, color: _brandRed, size: 28),
+        const SizedBox(width: 8),
+        Text(
+          'SG Happenings',
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            color: _brandRed,
+            letterSpacing: -0.3,
+          ),
+        ),
+      ],
     );
   }
 }

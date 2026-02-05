@@ -9,7 +9,7 @@ class UserManagementPage extends StatelessWidget {
   const UserManagementPage({super.key});
 
   static const Color _brandRed = Color(0xFFFD4A3A);
-  static const Color _contentBg = Color(0xFFF3F6FB);
+  static const Color _contentBg = Color(0xFFF6F7FA);
 
   @override
   Widget build(BuildContext context) {
@@ -92,7 +92,7 @@ class _MainArea extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Section title with red bar
+                            // Section title with red bar + Add User button
                             Row(
                               children: [
                                 Container(
@@ -104,18 +104,34 @@ class _MainArea extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(2),
                                   ),
                                 ),
-                                const Text(
-                                  'List of Users',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFF374151),
+                                const Expanded(
+                                  child: Text(
+                                    'List of Users',
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF374151),
+                                    ),
+                                  ),
+                                ),
+                                ElevatedButton.icon(
+                                  onPressed: () => context.push(Routes.addUser),
+                                  icon: const Icon(Icons.person_add, size: 18, color: Colors.white),
+                                  label: const Text('Add User'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: UserManagementPage._brandRed,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    elevation: 0,
                                   ),
                                 ),
                               ],
                             ),
                             const SizedBox(height: 20),
-                            // Search bar and Add User button
+                            // Search bar
                             Row(
                               children: [
                                 Expanded(
@@ -143,9 +159,9 @@ class _MainArea extends StatelessWidget {
                                         IconButton(
                                           onPressed: () {},
                                           icon: const Icon(
-                                            Icons.clear,
+                                            Icons.search,
                                             color: Color(0xFF9CA3AF),
-                                            size: 16,
+                                            size: 20,
                                           ),
                                         ),
                                       ],
@@ -158,28 +174,13 @@ class _MainArea extends StatelessWidget {
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: UserManagementPage._brandRed,
                                     foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(8),
                                     ),
+                                    elevation: 0,
                                   ),
                                   child: const Text('Search'),
-                                ),
-                                const SizedBox(width: 12),
-                                OutlinedButton.icon(
-                                  onPressed: () {
-                                    context.push(Routes.addUser);
-                                  },
-                                  icon: const Icon(Icons.person_add, size: 16),
-                                  label: const Text('Add User'),
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: UserManagementPage._brandRed,
-                                    side: const BorderSide(color: UserManagementPage._brandRed),
-                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                  ),
                                 ),
                               ],
                             ),

@@ -8,7 +8,7 @@ class EventsPage extends StatelessWidget {
   const EventsPage({super.key});
 
   static const Color _brandRed = Color(0xFFFD4A3A);
-  static const Color _contentBg = Color(0xFFF3F6FB);
+  static const Color _contentBg = Color(0xFFF6F7FA);
 
   @override
   Widget build(BuildContext context) {
