@@ -241,25 +241,32 @@ class _MainArea extends StatelessWidget {
                                   }
                                   final data = snapshot.data ?? {};
                                   final raw = (data['events'] as List?) ?? [];
-                                  final rows = raw.map<Map<String, String>>((e) {
+                                  final rows = raw.map<Map<String, dynamic>>((e) {
                                     final m = Map<String, dynamic>.from(e as Map);
                                     return {
-                                      'id': (m['id'] ?? '').toString(),
-                                      'name': (m['name'] ?? '').toString(),
-                                      'desc': (m['description'] ?? '').toString(),
-                                      'category': (m['category'] ?? '').toString(),
-                                      'by': (m['created_by'] ?? '').toString(),
-                                      'on': (m['created_on'] ?? '').toString(),
+                                      'event_id': (m['event_id'] ?? m['id'] ?? '').toString(),
+                                      'event_poster_id': (m['event_poster_id'] ?? '').toString(),
+                                      'category_id': (m['category_id'] ?? '').toString(),
+                                      'title': (m['title'] ?? '').toString(),
+                                      'description': (m['description'] ?? '').toString(),
+                                      'location': (m['location'] ?? '').toString(),
+                                      'start_time': (m['start_time'] ?? '').toString(),
+                                      'end_time': (m['end_time'] ?? '').toString(),
+                                      'capacity': (m['capacity'] ?? '').toString(),
+                                      'status': (m['status'] ?? '').toString(),
+                                      'created_at': (m['created_at'] ?? '').toString(),
+                                      'updated_at': (m['updated_at'] ?? '').toString(),
                                     };
                                   }).toList();
                                   return Scrollbar(
                                     thumbVisibility: true,
                                     child: SingleChildScrollView(
-                                      scrollDirection: Axis.vertical,
+                                      primary: true,
                                       child: SingleChildScrollView(
                                         scrollDirection: Axis.horizontal,
+                                        primary: false,
                                         child: ConstrainedBox(
-                                          constraints: const BoxConstraints(minWidth: 1100),
+                                          constraints: const BoxConstraints(minWidth: 1200),
                                           child: _EventsTable(rows: rows),
                                         ),
                                       ),
@@ -337,19 +344,40 @@ class _AddEventButton extends StatelessWidget {
 
 class _EventsTable extends StatelessWidget {
   const _EventsTable({required this.rows});
-  final List<Map<String, String>> rows;
+  final List<Map<String, dynamic>> rows;
+
+  static String _formatDateTime(String iso) {
+    if (iso.isEmpty) return '—';
+    try {
+      final d = DateTime.tryParse(iso);
+      if (d == null) return iso;
+      return '${d.day} ${_month(d.month)} ${d.year}, ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+    } catch (_) {
+      return iso;
+    }
+  }
+
+  static String _month(int m) {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return m >= 1 && m <= 12 ? months[m - 1] : '';
+  }
 
   @override
   Widget build(BuildContext context) {
     return Table(
       border: TableBorder.all(color: const Color(0xFFE5E7EB)),
       columnWidths: const {
-        0: FixedColumnWidth(100),
-        1: FixedColumnWidth(160),
-        2: FixedColumnWidth(280),
-        3: FixedColumnWidth(160),
-        4: FixedColumnWidth(150),
+        0: FixedColumnWidth(80),
+        1: FixedColumnWidth(140),
+        2: FixedColumnWidth(90),
+        3: FixedColumnWidth(90),
+        4: FixedColumnWidth(180),
         5: FixedColumnWidth(120),
+        6: FixedColumnWidth(120),
+        7: FixedColumnWidth(70),
+        8: FixedColumnWidth(80),
+        9: FixedColumnWidth(120),
+        10: FixedColumnWidth(90),
       },
       children: [
         TableRow(
@@ -359,11 +387,16 @@ class _EventsTable extends StatelessWidget {
           ),
           children: const [
             _HeaderCell('Event ID'),
-            _HeaderCell('Name'),
-            _HeaderCell('Description'),
-            _HeaderCell('Category'),
-            _HeaderCell('Created By'),
-            _HeaderCell('Created On'),
+            _HeaderCell('Title'),
+            _HeaderCell('Poster ID'),
+            _HeaderCell('Category ID'),
+            _HeaderCell('Location'),
+            _HeaderCell('Start Time'),
+            _HeaderCell('End Time'),
+            _HeaderCell('Capacity'),
+            _HeaderCell('Status'),
+            _HeaderCell('Created At'),
+            _HeaderCell('Actions'),
           ],
         ),
         ...rows.map((r) => TableRow(
@@ -371,15 +404,42 @@ class _EventsTable extends StatelessWidget {
             border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
           ),
           children: [
-            _Cell(r['id'] ?? ''),
-            _Cell(r['name'] ?? ''),
-            _Cell(r['desc'] ?? ''),
-            _Cell(r['category'] ?? ''),
-            _Cell(r['by'] ?? ''),
-            _Cell(r['on'] ?? ''),
+            _Cell(r['event_id']?.toString() ?? ''),
+            _Cell(r['title']?.toString() ?? ''),
+            _Cell(r['event_poster_id']?.toString() ?? ''),
+            _Cell(r['category_id']?.toString() ?? ''),
+            _Cell(r['location']?.toString() ?? ''),
+            _Cell(_formatDateTime((r['start_time'] ?? '').toString())),
+            _Cell(_formatDateTime((r['end_time'] ?? '').toString())),
+            _Cell(r['capacity']?.toString() ?? ''),
+            _Cell((r['status'] ?? '').toString()),
+            _Cell(_formatDateTime((r['created_at'] ?? '').toString())),
+            _EventActionsCell(),
           ],
         )),
       ],
+    );
+  }
+}
+
+class _EventActionsCell extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(8),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            onPressed: () {},
+            icon: const Icon(Icons.edit, color: Color(0xFFFD4A3A), size: 18),
+          ),
+          IconButton(
+            onPressed: () {},
+            icon: const Icon(Icons.delete_outline, color: Color(0xFFFD4A3A), size: 18),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -390,18 +450,21 @@ class _HeaderCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            text,
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 14,
-              color: Color(0xFF374151),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+                color: Color(0xFF374151),
+              ),
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-          const SizedBox(width: 4),
           const Icon(Icons.expand_more, size: 16, color: Color(0xFF9CA3AF)),
         ],
       ),
@@ -415,7 +478,7 @@ class _Cell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       child: Text(
         text,
         style: const TextStyle(fontSize: 14, color: Color(0xFF374151)),

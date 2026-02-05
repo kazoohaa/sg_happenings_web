@@ -221,7 +221,9 @@ class _MainArea extends StatelessWidget {
                                     final status = (m['status'] ?? 'Active').toString();
                                     return {
                                       'id': (m['id'] ?? '').toString(),
+                                      'employeeId': (m['employee_id'] ?? m['id'] ?? '').toString(),
                                       'name': (m['name'] ?? '').toString(),
+                                      'alias': (m['alias'] ?? '').toString(),
                                       'email': (m['email'] ?? '').toString(),
                                       'role': (m['role'] ?? '').toString(),
                                       'createdOn': (m['created_on'] ?? '').toString(),
@@ -229,11 +231,18 @@ class _MainArea extends StatelessWidget {
                                       'statusColor': status == 'Active' ? const Color(0xFF10B981) : const Color(0xFF6B7280),
                                     };
                                   }).toList();
-                                  return SingleChildScrollView(
-                                    child: Column(
-                                      children: [
-                                        _UserTable(users: users),
-                                      ],
+                                  return Scrollbar(
+                                    thumbVisibility: true,
+                                    child: SingleChildScrollView(
+                                      primary: true,
+                                      child: SingleChildScrollView(
+                                        scrollDirection: Axis.horizontal,
+                                        primary: false,
+                                        child: ConstrainedBox(
+                                          constraints: const BoxConstraints(minWidth: 900),
+                                          child: _UserTable(users: users),
+                                        ),
+                                      ),
                                     ),
                                   );
                                 },
@@ -263,13 +272,13 @@ class _UserTable extends StatelessWidget {
     return Table(
       border: TableBorder.all(color: const Color(0xFFE5E7EB)),
       columnWidths: const {
-        0: FlexColumnWidth(1),
-        1: FlexColumnWidth(2),
-        2: FlexColumnWidth(2.5),
-        3: FlexColumnWidth(1.5),
-        4: FlexColumnWidth(1.5),
-        5: FlexColumnWidth(1),
-        6: FlexColumnWidth(1),
+        0: FixedColumnWidth(80),
+        1: FixedColumnWidth(140),
+        2: FixedColumnWidth(200),
+        3: FixedColumnWidth(100),
+        4: FixedColumnWidth(100),
+        5: FixedColumnWidth(80),
+        6: FixedColumnWidth(100),
       },
       children: [
         // Table header
@@ -316,29 +325,29 @@ class _UserTable extends StatelessWidget {
 
 class _TableHeaderCell extends StatelessWidget {
   final String text;
-  
+
   const _TableHeaderCell(this.text);
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            text,
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 14,
-              color: Color(0xFF374151),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+                color: Color(0xFF374151),
+              ),
+              overflow: TextOverflow.ellipsis,
             ),
           ),
           const SizedBox(width: 4),
-          const Icon(
-            Icons.expand_more,
-            size: 16,
-            color: Color(0xFF9CA3AF),
-          ),
+          const Icon(Icons.expand_more, size: 16, color: Color(0xFF9CA3AF)),
         ],
       ),
     );
@@ -388,17 +397,18 @@ class _TableCell extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: isLink
           ? GestureDetector(
               onTap: () {},
               child: Text(
                 text,
-                style: TextStyle(
-                  color: Colors.blue,
+                style: const TextStyle(
+                  color: Color(0xFF2563EB),
                   fontSize: 14,
                   decoration: TextDecoration.underline,
                 ),
+                overflow: TextOverflow.ellipsis,
               ),
             )
           : Text(
@@ -407,6 +417,7 @@ class _TableCell extends StatelessWidget {
                 fontSize: 14,
                 color: textColor ?? const Color(0xFF374151),
               ),
+              overflow: TextOverflow.ellipsis,
             ),
     );
   }

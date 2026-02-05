@@ -185,11 +185,12 @@ class _MainArea extends StatelessWidget {
                                   return Scrollbar(
                                     thumbVisibility: true,
                                     child: SingleChildScrollView(
-                                      scrollDirection: Axis.vertical,
+                                      primary: true,
                                       child: SingleChildScrollView(
                                         scrollDirection: Axis.horizontal,
+                                        primary: false,
                                         child: ConstrainedBox(
-                                          constraints: const BoxConstraints(minWidth: 1200),
+                                          constraints: const BoxConstraints(minWidth: 1000),
                                           child: _CategoriesTable(rows: rows),
                                         ),
                                       ),
@@ -291,18 +292,21 @@ class _HeaderCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            text,
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 14,
-              color: Color(0xFF374151),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+                color: Color(0xFF374151),
+              ),
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-          const SizedBox(width: 4),
           const Icon(Icons.expand_more, size: 16, color: Color(0xFF9CA3AF)),
         ],
       ),
@@ -323,6 +327,7 @@ class _Cell extends StatelessWidget {
         padding: const EdgeInsets.all(8),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
               onPressed: () {},
@@ -338,7 +343,7 @@ class _Cell extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       child: Text(
         text,
         style: const TextStyle(fontSize: 14, color: Color(0xFF374151)),
