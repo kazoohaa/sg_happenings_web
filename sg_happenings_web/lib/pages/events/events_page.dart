@@ -245,8 +245,8 @@ class _MainArea extends StatelessWidget {
                                     final m = Map<String, dynamic>.from(e as Map);
                                     return {
                                       'event_id': (m['event_id'] ?? m['id'] ?? '').toString(),
-                                      'event_poster_id': (m['event_poster_id'] ?? '').toString(),
-                                      'category_id': (m['category_id'] ?? '').toString(),
+                                      'event_poster_name': (m['event_poster_name'] ?? '').toString(),
+                                      'category_name': (m['category_name'] ?? '').toString(),
                                       'title': (m['title'] ?? '').toString(),
                                       'description': (m['description'] ?? '').toString(),
                                       'location': (m['location'] ?? '').toString(),
@@ -388,8 +388,8 @@ class _EventsTable extends StatelessWidget {
           children: const [
             _HeaderCell('Event ID'),
             _HeaderCell('Title'),
-            _HeaderCell('Poster ID'),
-            _HeaderCell('Category ID'),
+            _HeaderCell('Poster Name'),
+            _HeaderCell('Category Name'),
             _HeaderCell('Location'),
             _HeaderCell('Start Time'),
             _HeaderCell('End Time'),
@@ -406,8 +406,8 @@ class _EventsTable extends StatelessWidget {
           children: [
             _Cell(r['event_id']?.toString() ?? ''),
             _Cell(r['title']?.toString() ?? ''),
-            _Cell(r['event_poster_id']?.toString() ?? ''),
-            _Cell(r['category_id']?.toString() ?? ''),
+            _Cell(r['event_poster_name']?.toString() ?? ''),
+            _Cell(r['category_name']?.toString() ?? ''),
             _Cell(r['location']?.toString() ?? ''),
             _Cell(_formatDateTime((r['start_time'] ?? '').toString())),
             _Cell(_formatDateTime((r['end_time'] ?? '').toString())),
