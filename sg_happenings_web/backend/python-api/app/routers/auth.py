@@ -31,7 +31,7 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=401, detail="Invalid username or password")
 
     # TODO: replace this with real hash check later
-    # For demo: accept any password for a valid email.
+    # For demo: accept any password for a valid username.
     created_on = user.created_on.strftime("%d %B") if user.created_on else None
     user_out = {
         "id": user.userID,
@@ -84,5 +84,5 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
         "created_on": created_on,
         "status": user.status,
     }
-    token = _create_token({"sub": user.email, "role": user.role})
+    token = _create_token({"sub": user.username, "role": user.role})
     return {"token": token, "user": user_out}

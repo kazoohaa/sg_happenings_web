@@ -1,44 +1,63 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, HTTPException
+from passlib.context import CryptContext
+from sqlalchemy import func
+from sqlalchemy.orm import Session
+
 from app.schemas import UserCreate
-from app.data import USERS
+from app.database import get_db
+from app.models import User
 
 router = APIRouter(prefix="/users", tags=["users"])
 
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-def _user_out(u):
+
+def _user_out(u: User):
     return {
-        "id": u["id"],
-        "name": u["name"],
-        "email": u["email"],
-        "role": u["role"],
-        "created_on": u["created_on"],
-        "status": u["status"],
+        "id": u.userID,
+        "name": u.name,
+        "email": u.email,
+        "role": u.role,
+        "created_on": u.created_on.strftime("%d %B") if u.created_on else None,
+        "status": u.status,
     }
 
 
 @router.get("")
-def list_users():
+def list_users(db: Session = Depends(get_db)):
     """List all users (without password)."""
-    return {"users": [_user_out(u) for u in USERS]}
+    users = db.query(User).order_by(User.userID.asc()).all()
+    return {"users": [_user_out(u) for u in users]}
 
 
 @router.post("")
-def create_user(req: UserCreate):
+def create_user(req: UserCreate, db: Session = Depends(get_db)):
     """Create a new user."""
-    email_lower = req.email.lower().strip()
-    for u in USERS:
-        if u["email"].lower() == email_lower:
-            from fastapi import HTTPException
-            raise HTTPException(status_code=400, detail="Email already registered")
-    new_id = f"ID-{len(USERS) + 1:02d}"
-    new_user = {
-        "id": new_id,
-        "name": req.name,
-        "email": req.email,
-        "role": req.role,
-        "created_on": "Now",
-        "status": "Active",
-        "password_hash": "",
-    }
-    USERS.append(new_user)
-    return {"user": _user_out(new_user)}
+    email_normalized = req.email.lower().strip()
+    username_normalized = req.name.lower().strip()
+
+    existing_email = db.query(User).filter(func.lower(User.email) == email_normalized).first()
+    if existing_email:
+        raise HTTPException(status_code=400, detail="Email already registered")
+
+    existing_username = db.query(User).filter(func.lower(User.username) == username_normalized).first()
+    if existing_username:
+        raise HTTPException(status_code=400, detail="Username already registered")
+
+    new_id = f"ID-{db.query(User).count() + 1:02d}"
+    password_hash = pwd_context.hash(req.password)
+
+    user = User(
+        userID=new_id,
+        username=req.name.strip(),
+        name=req.name.strip(),
+        email=req.email.strip(),
+        role=req.role,
+        status="Active",
+        password_hash=password_hash,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+
+    return {"user": _user_out(user)}
