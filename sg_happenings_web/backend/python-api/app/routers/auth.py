@@ -1,11 +1,14 @@
 from datetime import datetime, timedelta
-from fastapi import APIRouter, HTTPException
-from jose import JWTError, jwt
+from fastapi import APIRouter, Depends, HTTPException
+from jose import jwt
 from passlib.context import CryptContext
+from sqlalchemy import func
+from sqlalchemy.orm import Session
 
 from app.config import SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES
 from app.schemas import LoginRequest, RegisterRequest
-from app.data import USERS
+from app.database import get_db
+from app.models import User
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -19,41 +22,67 @@ def _create_token(data: dict) -> str:
 
 
 @router.post("/login")
-def login(req: LoginRequest):
-    """Login with email and password. Returns token and user info."""
-    email_lower = req.email.lower().strip()
-    for user in USERS:
-        if user["email"].lower() == email_lower:
-            # For demo: accept any password. In production, verify with pwd_context.verify()
-            user_out = {
-                "id": user["id"],
-                "name": user["name"],
-                "email": user["email"],
-                "role": user["role"],
-                "created_on": user["created_on"],
-                "status": user["status"],
-            }
-            token = _create_token({"sub": user["email"], "role": user["role"]})
-            return {"token": token, "user": user_out}
-    raise HTTPException(status_code=401, detail="Invalid email or password")
+def login(req: LoginRequest, db: Session = Depends(get_db)):
+    """Login with username and password. Returns token and user info."""
+    username_lower = req.username.lower().strip()
+
+    user = db.query(User).filter(func.lower(User.username) == username_lower).first()
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid username or password")
+
+    # TODO: replace this with real hash check later
+    # For demo: accept any password for a valid email.
+    created_on = user.created_on.strftime("%d %B") if user.created_on else None
+    user_out = {
+        "id": user.userID,
+        "name": user.name,
+        "email": user.email,
+        "role": user.role,
+        "created_on": created_on,
+        "status": user.status,
+    }
+    token = _create_token({"sub": user.username, "role": user.role})
+    return {"token": token, "user": user_out}
 
 
 @router.post("/register")
-def register(req: RegisterRequest):
+def register(req: RegisterRequest, db: Session = Depends(get_db)):
     """Register a new user."""
     email_lower = req.email.lower().strip()
-    for user in USERS:
-        if user["email"].lower() == email_lower:
-            raise HTTPException(status_code=400, detail="Email already registered")
-    # In-memory: we don't persist. Return success with mock user.
-    new_id = f"ID-{len(USERS) + 1:02d}"
+    username_lower = req.name.lower().strip()
+
+    existing = db.query(User).filter(func.lower(User.email) == email_lower).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already registered")
+
+    existing_username = db.query(User).filter(func.lower(User.username) == username_lower).first()
+    if existing_username:
+        raise HTTPException(status_code=400, detail="Username already registered")
+
+    # Create a stable-ish ID like the in-memory demo data.
+    new_id = f"ID-{db.query(User).count() + 1:02d}"
+    password_hash = pwd_context.hash(req.password)
+
+    user = User(
+        userID=new_id,
+        username=req.name.strip(),
+        name=req.name.strip(),
+        email=req.email.strip(),
+        role=req.role,
+        password_hash=password_hash,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+
+    created_on = user.created_on.strftime("%d %B") if user.created_on else None
     user_out = {
-        "id": new_id,
-        "name": req.name,
-        "email": req.email,
-        "role": req.role,
-        "created_on": datetime.now().strftime("%d %B"),
-        "status": "Active",
+        "id": user.userID,
+        "name": user.name,
+        "email": user.email,
+        "role": user.role,
+        "created_on": created_on,
+        "status": user.status,
     }
-    token = _create_token({"sub": req.email, "role": req.role})
+    token = _create_token({"sub": user.email, "role": user.role})
     return {"token": token, "user": user_out}
