@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import auth, events, categories, users, notifications, event_posters
+from app.routers import auth, events, categories, users, event_posters
 
 app = FastAPI(title="SG Happenings API")
 
@@ -17,7 +17,6 @@ app.include_router(auth.router)
 app.include_router(events.router)
 app.include_router(categories.router)
 app.include_router(users.router)
-app.include_router(notifications.router)
 app.include_router(event_posters.router)
 
 
