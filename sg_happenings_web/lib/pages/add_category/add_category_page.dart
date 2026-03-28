@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../components/app_sidebar.dart';
 import '../../components/app_top_bar.dart';
 import '../../core/router/routes.dart';
+import '../../services/api_service.dart';
 
 class AddCategoryPage extends StatefulWidget {
   const AddCategoryPage({super.key});
@@ -24,6 +25,49 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
     _nameController.dispose();
     _descriptionController.dispose();
     super.dispose();
+  }
+
+  Future<void> _submitCategory(BuildContext context) async {
+    final name = _nameController.text.trim();
+    final description = _descriptionController.text.trim();
+    if (name.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter a category name'),
+          backgroundColor: _brandRed,
+        ),
+      );
+      return;
+    }
+    if (description.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter a description'),
+          backgroundColor: _brandRed,
+        ),
+      );
+      return;
+    }
+    try {
+      await ApiService.post('/categories', {
+        'name': name,
+        'description': description,
+      });
+      if (!mounted) return;
+      if (context.canPop()) {
+        context.pop(true);
+      } else {
+        context.go(Routes.categories);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: _brandRed,
+        ),
+      );
+    }
   }
 
   @override
@@ -160,7 +204,11 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
                                       children: [
                                         TextButton(
                                           onPressed: () {
-                                            context.go(Routes.categories);
+                                            if (context.canPop()) {
+                                              context.pop();
+                                            } else {
+                                              context.go(Routes.categories);
+                                            }
                                           },
                                           style: TextButton.styleFrom(
                                             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
@@ -172,14 +220,7 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
                                         ),
                                         const SizedBox(width: 12),
                                         ElevatedButton(
-                                          onPressed: () {
-                                            ScaffoldMessenger.of(context).showSnackBar(
-                                              const SnackBar(
-                                                content: Text('Submitted (mock action)'),
-                                                backgroundColor: _brandRed,
-                                              ),
-                                            );
-                                          },
+                                          onPressed: () => _submitCategory(context),
                                           style: ElevatedButton.styleFrom(
                                             backgroundColor: _brandRed,
                                             foregroundColor: Colors.white,

@@ -19,15 +19,34 @@ class CategoriesPage extends StatelessWidget {
         children: const [
           AppSidebar(currentPage: Routes.categories),
           VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE5E7EB)),
-          Expanded(child: _MainArea()),
+          Expanded(child: _CategoriesListMainArea()),
         ],
       ),
     );
   }
 }
 
-class _MainArea extends StatelessWidget {
-  const _MainArea();
+class _CategoriesListMainArea extends StatefulWidget {
+  const _CategoriesListMainArea();
+
+  @override
+  State<_CategoriesListMainArea> createState() => _CategoriesListMainAreaState();
+}
+
+class _CategoriesListMainAreaState extends State<_CategoriesListMainArea> {
+  late Future<Map<String, dynamic>> _categoriesFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _categoriesFuture = ApiService.get('categories');
+  }
+
+  void _reloadCategories() {
+    setState(() {
+      _categoriesFuture = ApiService.get('categories');
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -92,7 +111,18 @@ class _MainArea extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                                _AddCategoryButton(),
+                                _AddCategoryButton(
+                                  onAddPressed: () async {
+                                    final created = await context.push<bool>(Routes.addCategory);
+                                    if (!mounted) return;
+                                    _reloadCategories();
+                                    if (created == true) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(content: Text('Category created')),
+                                      );
+                                    }
+                                  },
+                                ),
                               ],
                             ),
                             const SizedBox(height: 16),
@@ -144,7 +174,7 @@ class _MainArea extends StatelessWidget {
                             const SizedBox(height: 20),
                             Expanded(
                               child: FutureBuilder<Map<String, dynamic>>(
-                                future: ApiService.get('categories'),
+                                future: _categoriesFuture,
                                 builder: (context, snapshot) {
                                   if (snapshot.connectionState == ConnectionState.waiting) {
                                     return const Center(child: CircularProgressIndicator(color: Color(0xFFFD4A3A)));
@@ -215,12 +245,14 @@ class _MainArea extends StatelessWidget {
 }
 
 class _AddCategoryButton extends StatelessWidget {
+  const _AddCategoryButton({required this.onAddPressed});
+
+  final Future<void> Function() onAddPressed;
+
   @override
   Widget build(BuildContext context) {
     return ElevatedButton.icon(
-      onPressed: () {
-        context.go(Routes.addCategory);
-      },
+      onPressed: () => onAddPressed(),
       style: ElevatedButton.styleFrom(
         backgroundColor: Colors.white,
         foregroundColor: const Color(0xFF111827),
