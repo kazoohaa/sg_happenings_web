@@ -101,13 +101,13 @@ class _LoginForm extends StatefulWidget {
 }
 
 class _LoginFormState extends State<_LoginForm> {
-  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   @override
   void dispose() {
-    _emailController.dispose();
+    _usernameController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
@@ -133,12 +133,11 @@ class _LoginFormState extends State<_LoginForm> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _OutlinedField(
-                controller: _emailController,
-                hintText: 'Email Address',
-                keyboardType: TextInputType.emailAddress,
+                controller: _usernameController,
+                hintText: 'Username',
+                keyboardType: TextInputType.text,
                 validator: (value) {
-                  if (value == null || value.trim().isEmpty) return 'Enter your email';
-                  if (!value.contains('@')) return 'Enter a valid email';
+                  if (value == null || value.trim().isEmpty) return 'Enter your username';
                   return null;
                 },
               ),
@@ -168,7 +167,7 @@ class _LoginFormState extends State<_LoginForm> {
                     if (_formKey.currentState?.validate() ?? false) {
                       try {
                         await ApiService.login(
-                          _emailController.text.trim(),
+                          _usernameController.text.trim(),
                           _passwordController.text,
                         );
                         if (mounted) context.go(Routes.dashboard);

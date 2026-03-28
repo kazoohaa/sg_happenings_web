@@ -29,13 +29,12 @@ class ApiService {
     return _handleResponse(response);
   }
 
-  // Example: Login endpoint (update when you have the actual endpoint)
-  static Future<Map<String, dynamic>> login(String email, String password) async {
+  static Future<Map<String, dynamic>> login(String username, String password) async {
     final response = await http.post(
       _buildUri('/auth/login'),
       headers: {'Content-Type': 'application/json'},
       body: json.encode({
-        'email': email,
+        'username': username,
         'password': password,
       }),
     );
