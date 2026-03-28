@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../components/app_sidebar.dart';
 import '../../components/app_top_bar.dart';
 import '../../core/router/routes.dart';
+import '../../services/api_service.dart';
 
 class AddUserPage extends StatelessWidget {
   const AddUserPage({super.key});
@@ -35,6 +36,7 @@ class _MainArea extends StatefulWidget {
 class _MainAreaState extends State<_MainArea> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
+  final _usernameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   String? _selectedRole;
@@ -48,6 +50,7 @@ class _MainAreaState extends State<_MainArea> {
   @override
   void dispose() {
     _nameController.dispose();
+    _usernameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -140,6 +143,20 @@ class _MainAreaState extends State<_MainArea> {
                                         },
                                       ),
                                       const SizedBox(height: 24),
+                                      _FormField(
+                                        label: 'Username',
+                                        isRequired: true,
+                                        controller: _usernameController,
+                                        hintText: 'Enter Username',
+                                        keyboardType: TextInputType.text,
+                                        validator: (value) {
+                                          if (value == null || value.trim().isEmpty) {
+                                            return 'Please enter a username';
+                                          }
+                                          return null;
+                                        },
+                                      ),
+                                      const SizedBox(height: 24),
                                       // Email field
                                       _FormField(
                                         label: 'Email',
@@ -223,7 +240,6 @@ class _MainAreaState extends State<_MainArea> {
                                   ElevatedButton(
                                     onPressed: () {
                                       if (_formKey.currentState!.validate()) {
-                                        // Handle form submission
                                         _handleSubmit();
                                       }
                                     },
@@ -254,26 +270,45 @@ class _MainAreaState extends State<_MainArea> {
     );
   }
 
-  void _handleSubmit() {
-    // Show success dialog
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('Success'),
-          content: const Text('User has been added successfully!'),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-                Navigator.pop(context); // Go back to user management
-              },
-              child: const Text('OK'),
-            ),
-          ],
-        );
-      },
-    );
+  Future<void> _handleSubmit() async {
+    try {
+      await ApiService.post('/users', {
+        'username': _usernameController.text.trim(),
+        'name': _nameController.text.trim(),
+        'email': _emailController.text.trim(),
+        'password': _passwordController.text,
+        'role': _selectedRole!,
+      });
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (BuildContext context) {
+          return AlertDialog(
+            title: const Text('Success'),
+            content: const Text('User has been added successfully!'),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  Navigator.pop(context);
+                },
+                child: const Text('OK'),
+              ),
+            ],
+          );
+        },
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e.toString().replaceFirst('Exception: ', ''),
+          ),
+          backgroundColor: AddUserPage._brandRed,
+        ),
+      );
+    }
   }
 }
 

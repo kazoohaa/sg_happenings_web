@@ -34,7 +34,7 @@ def list_users(db: Session = Depends(get_db)):
 def create_user(req: UserCreate, db: Session = Depends(get_db)):
     """Create a new user."""
     email_normalized = req.email.lower().strip()
-    username_normalized = req.name.lower().strip()
+    username_normalized = req.username.lower().strip()
 
     existing_email = db.query(User).filter(func.lower(User.email) == email_normalized).first()
     if existing_email:
@@ -49,7 +49,7 @@ def create_user(req: UserCreate, db: Session = Depends(get_db)):
 
     user = User(
         userID=new_id,
-        username=req.name.strip(),
+        username=req.username.strip(),
         name=req.name.strip(),
         email=req.email.strip(),
         role=req.role,
