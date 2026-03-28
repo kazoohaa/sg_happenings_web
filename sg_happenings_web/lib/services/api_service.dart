@@ -59,6 +59,11 @@ class ApiService {
     );
     return _handleResponse(response);
   }
+
+  static Future<Map<String, dynamic>> delete(String endpoint) async {
+    final response = await http.delete(_buildUri(endpoint));
+    return _handleResponse(response);
+  }
 }
 
 

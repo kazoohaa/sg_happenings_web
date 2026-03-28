@@ -19,7 +19,7 @@ class UserManagementPage extends StatelessWidget {
         children: const [
           AppSidebar(currentPage: Routes.userManagement),
           VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE5E7EB)),
-          Expanded(child: _MainArea()),
+          Expanded(child: _UserListMainArea()),
         ],
       ),
     );
@@ -27,8 +27,73 @@ class UserManagementPage extends StatelessWidget {
 }
 
 
-class _MainArea extends StatelessWidget {
-  const _MainArea();
+class _UserListMainArea extends StatefulWidget {
+  const _UserListMainArea();
+
+  @override
+  State<_UserListMainArea> createState() => _UserListMainAreaState();
+}
+
+class _UserListMainAreaState extends State<_UserListMainArea> {
+  late Future<Map<String, dynamic>> _usersFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _usersFuture = ApiService.get('users');
+  }
+
+  void _reloadUsers() {
+    setState(() {
+      _usersFuture = ApiService.get('users');
+    });
+  }
+
+  Future<void> _confirmAndDeleteUser(
+    BuildContext context,
+    String userId,
+    String displayName,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete user?'),
+        content: Text(
+          displayName.isNotEmpty
+              ? 'Remove $displayName ($userId)? This cannot be undone.'
+              : 'Remove user $userId? This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: UserManagementPage._brandRed),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await ApiService.delete('/users/${Uri.encodeComponent(userId)}');
+      if (!mounted) return;
+      _reloadUsers();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('User deleted')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: UserManagementPage._brandRed,
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -115,7 +180,10 @@ class _MainArea extends StatelessWidget {
                                   ),
                                 ),
                                 ElevatedButton.icon(
-                                  onPressed: () => context.push(Routes.addUser),
+                                  onPressed: () async {
+                                    await context.push(Routes.addUser);
+                                    if (mounted) _reloadUsers();
+                                  },
                                   icon: const Icon(Icons.person_add, size: 18, color: Colors.white),
                                   label: const Text('Add User'),
                                   style: ElevatedButton.styleFrom(
@@ -188,7 +256,7 @@ class _MainArea extends StatelessWidget {
                             // User table
                             Expanded(
                               child: FutureBuilder<Map<String, dynamic>>(
-                                future: ApiService.get('users'),
+                                future: _usersFuture,
                                 builder: (context, snapshot) {
                                   if (snapshot.connectionState == ConnectionState.waiting) {
                                     return const Center(child: CircularProgressIndicator(color: Color(0xFFFD4A3A)));
@@ -240,7 +308,10 @@ class _MainArea extends StatelessWidget {
                                         primary: false,
                                         child: ConstrainedBox(
                                           constraints: const BoxConstraints(minWidth: 900),
-                                          child: _UserTable(users: users),
+                                          child: _UserTable(
+                                            users: users,
+                                            onDeleteUser: _confirmAndDeleteUser,
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -264,8 +335,14 @@ class _MainArea extends StatelessWidget {
 }
 
 class _UserTable extends StatelessWidget {
-  const _UserTable({required this.users});
+  const _UserTable({
+    required this.users,
+    required this.onDeleteUser,
+  });
+
   final List<Map<String, dynamic>> users;
+  final Future<void> Function(BuildContext context, String userId, String displayName)
+      onDeleteUser;
 
   @override
   Widget build(BuildContext context) {
@@ -315,7 +392,13 @@ class _UserTable extends StatelessWidget {
               user['status'],
               textColor: user['statusColor'],
             ),
-            _TableCell('', isActions: true),
+            _TableCell(
+              '',
+              isActions: true,
+              userId: user['id'] as String,
+              displayName: user['name'] as String,
+              onDeleteUser: onDeleteUser,
+            ),
           ],
         )),
       ],
@@ -359,17 +442,26 @@ class _TableCell extends StatelessWidget {
   final bool isLink;
   final bool isActions;
   final Color? textColor;
-  
+  final String? userId;
+  final String? displayName;
+  final Future<void> Function(BuildContext context, String userId, String displayName)?
+      onDeleteUser;
+
   const _TableCell(
     this.text, {
     this.isLink = false,
     this.isActions = false,
     this.textColor,
+    this.userId,
+    this.displayName,
+    this.onDeleteUser,
   });
 
   @override
   Widget build(BuildContext context) {
     if (isActions) {
+      final id = userId ?? '';
+      final name = displayName ?? '';
       return Padding(
         padding: const EdgeInsets.all(8),
         child: Row(
@@ -384,7 +476,9 @@ class _TableCell extends StatelessWidget {
               ),
             ),
             IconButton(
-              onPressed: () {},
+              onPressed: id.isEmpty || onDeleteUser == null
+                  ? null
+                  : () => onDeleteUser!(context, id, name),
               icon: const Icon(
                 Icons.delete,
                 color: UserManagementPage._brandRed,

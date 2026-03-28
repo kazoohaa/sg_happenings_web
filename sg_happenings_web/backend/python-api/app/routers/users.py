@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.schemas import UserCreate
 from app.database import get_db
-from app.models import User
+from app.models import User, Event, Category, EventPosterApplication
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -61,3 +61,38 @@ def create_user(req: UserCreate, db: Session = Depends(get_db)):
     db.refresh(user)
 
     return {"user": _user_out(user)}
+
+
+@router.delete("/{user_id}")
+def delete_user(user_id: str, db: Session = Depends(get_db)):
+    """Delete a user if they are not blocking FKs (events they post, applications they filed)."""
+    user = db.query(User).filter(User.userID == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    event_count = db.query(Event).filter(Event.eventPosterID == user_id).count()
+    if event_count:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Cannot delete user: they are listed as poster for {event_count} event(s). Reassign or delete those events first.",
+        )
+
+    app_count = db.query(EventPosterApplication).filter(EventPosterApplication.userID == user_id).count()
+    if app_count:
+        raise HTTPException(
+            status_code=409,
+            detail="Cannot delete user: they have event poster application(s). Remove or reassign those first.",
+        )
+
+    db.query(EventPosterApplication).filter(EventPosterApplication.reviewed_by == user_id).update(
+        {EventPosterApplication.reviewed_by: None},
+        synchronize_session=False,
+    )
+    db.query(Category).filter(Category.created_by == user_id).update(
+        {Category.created_by: None},
+        synchronize_session=False,
+    )
+
+    db.delete(user)
+    db.commit()
+    return {"ok": True}
