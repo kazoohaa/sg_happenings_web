@@ -10,16 +10,24 @@ class NotificationsPage extends StatelessWidget {
 
   static const Color _brandRed = Color(0xFFFD4A3A);
   static const Color _contentBg = Color(0xFFF6F7FA);
+  static const double _tableFontSize = 17;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: Row(
+      body: Column(
         children: const [
-          AppSidebar(currentPage: Routes.notifications),
-          VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE5E7EB)),
-          Expanded(child: _MainArea()),
+          AppTopBar(),
+          Expanded(
+            child: Row(
+              children: [
+                AppSidebar(currentPage: Routes.notifications),
+                VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE5E7EB)),
+                Expanded(child: _MainArea()),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -34,7 +42,6 @@ class _MainArea extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const AppTopBar(),
         Expanded(
           child: Container(
             color: NotificationsPage._contentBg,
@@ -323,7 +330,10 @@ class _NotificationsTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Table(
-      border: TableBorder.all(color: const Color(0xFFE5E7EB)),
+      border: const TableBorder(
+        horizontalInside: BorderSide(color: Color(0xFFE5E7EB)),
+        bottom: BorderSide(color: Color(0xFFE5E7EB)),
+      ),
       columnWidths: const {
         0: FixedColumnWidth(120),
         1: FixedColumnWidth(200),
@@ -336,7 +346,6 @@ class _NotificationsTable extends StatelessWidget {
         TableRow(
           decoration: const BoxDecoration(
             color: Color(0xFFF9FAFB),
-            border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
           ),
           children: const [
             _HeaderCell('Notification ID'),
@@ -348,9 +357,7 @@ class _NotificationsTable extends StatelessWidget {
           ],
         ),
         ...rows.map((r) => TableRow(
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
-          ),
+          decoration: const BoxDecoration(),
           children: [
             _Cell(r['id'] ?? ''),
             _Cell(r['title'] ?? ''),
@@ -371,15 +378,19 @@ class _HeaderCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
         children: [
-          Text(
-            text,
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 14,
-              color: Color(0xFF374151),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: NotificationsPage._tableFontSize,
+                color: Color(0xFF374151),
+              ),
+              maxLines: 2,
+              softWrap: true,
             ),
           ),
           const SizedBox(width: 4),
@@ -396,10 +407,10 @@ class _Cell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Text(
         text,
-        style: const TextStyle(fontSize: 14, color: Color(0xFF374151)),
+        style: const TextStyle(fontSize: NotificationsPage._tableFontSize, color: Color(0xFF374151)),
         overflow: TextOverflow.ellipsis,
       ),
     );

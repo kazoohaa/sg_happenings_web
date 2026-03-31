@@ -10,16 +10,25 @@ class CategoriesPage extends StatelessWidget {
 
   static const Color _brandRed = Color(0xFFFD4A3A);
   static const Color _contentBg = Color(0xFFF6F7FA);
+  static const double _uiFontSize = 18;
+  static const double _tableFontSize = 17;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: Row(
+      body: Column(
         children: const [
-          AppSidebar(currentPage: Routes.categories),
-          VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE5E7EB)),
-          Expanded(child: _CategoriesListMainArea()),
+          AppTopBar(),
+          Expanded(
+            child: Row(
+              children: [
+                AppSidebar(currentPage: Routes.categories),
+                VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE5E7EB)),
+                Expanded(child: _CategoriesListMainArea()),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -35,11 +44,18 @@ class _CategoriesListMainArea extends StatefulWidget {
 
 class _CategoriesListMainAreaState extends State<_CategoriesListMainArea> {
   late Future<Map<String, dynamic>> _categoriesFuture;
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _categoriesFuture = ApiService.get('categories');
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   void _reloadCategories() {
@@ -122,7 +138,6 @@ class _CategoriesListMainAreaState extends State<_CategoriesListMainArea> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const AppTopBar(),
         Expanded(
           child: Container(
             color: CategoriesPage._contentBg,
@@ -135,7 +150,7 @@ class _CategoriesListMainAreaState extends State<_CategoriesListMainArea> {
                   const Text(
                     'Categories',
                     style: TextStyle(
-                      fontSize: 28,
+                      fontSize: 30,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF111827),
                     ),
@@ -162,8 +177,8 @@ class _CategoriesListMainAreaState extends State<_CategoriesListMainArea> {
                             Row(
                               children: [
                                 Container(
-                                  width: 4,
-                                  height: 20,
+                                  width: 10,
+                                  height: 25,
                                   margin: const EdgeInsets.only(right: 12),
                                   decoration: BoxDecoration(
                                     color: CategoriesPage._brandRed,
@@ -174,7 +189,7 @@ class _CategoriesListMainAreaState extends State<_CategoriesListMainArea> {
                                   child: Text(
                                     'List of Categories',
                                     style: TextStyle(
-                                      fontSize: 18,
+                                      fontSize: 25,
                                       fontWeight: FontWeight.w600,
                                       color: Color(0xFF374151),
                                     ),
@@ -198,45 +213,85 @@ class _CategoriesListMainAreaState extends State<_CategoriesListMainArea> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: Container(
-                                    height: 40,
-                                    decoration: BoxDecoration(
-                                      border: Border.all(color: const Color(0xFFD1D5DB)),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Row(
-                                      children: const [
-                                        SizedBox(width: 12),
-                                        Expanded(
-                                          child: TextField(
-                                            decoration: InputDecoration(
-                                              hintText: 'Search',
-                                              border: InputBorder.none,
-                                              hintStyle: TextStyle(
-                                                color: Color(0xFF9CA3AF),
-                                                fontSize: 14,
-                                              ),
-                                            ),
-                                          ),
+                                  child: SizedBox(
+                                    height: 52,
+                                    child: TextField(
+                                      controller: _searchController,
+                                      style: const TextStyle(fontSize: CategoriesPage._uiFontSize),
+                                      decoration: InputDecoration(
+                                        hintText: 'Type Search',
+                                        hintStyle: const TextStyle(
+                                          color: Color(0xFF9CA3AF),
+                                          fontSize: CategoriesPage._uiFontSize,
                                         ),
-                                        Padding(
-                                          padding: EdgeInsets.only(right: 8),
-                                          child: Icon(Icons.qr_code_scanner, size: 18, color: Color(0xFF9CA3AF)),
+                                        filled: true,
+                                        fillColor: Colors.white,
+                                        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(10),
+                                          borderSide: const BorderSide(color: Color(0xFFD1D5DB)),
                                         ),
-                                      ],
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(10),
+                                          borderSide: const BorderSide(color: Color(0xFFD1D5DB)),
+                                        ),
+                                        focusedBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(10),
+                                          borderSide: const BorderSide(color: Color(0xFF9CA3AF)),
+                                        ),
+                                        suffixIcon: const Padding(
+                                          padding: EdgeInsets.only(right: 10),
+                                          child: Icon(Icons.search, color: Color(0xFF111827), size: 22),
+                                        ),
+                                        suffixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                                      ),
                                     ),
                                   ),
                                 ),
                                 const SizedBox(width: 12),
-                                ElevatedButton(
-                                  onPressed: () {},
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: CategoriesPage._brandRed,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                SizedBox(
+                                  height: 52,
+                                  child: OutlinedButton(
+                                    onPressed: () {
+                                      _searchController.clear();
+                                      setState(() {});
+                                    },
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: const Color(0xFF374151),
+                                      backgroundColor: const Color(0xFFF3F4F6),
+                                      padding: const EdgeInsets.symmetric(horizontal: 30),
+                                      side: const BorderSide(color: Color(0xFFD1D5DB)),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      textStyle: const TextStyle(
+                                        fontSize: CategoriesPage._uiFontSize,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    child: const Text('Clear'),
                                   ),
-                                  child: const Text('Search'),
+                                ),
+                                const SizedBox(width: 12),
+                                SizedBox(
+                                  height: 52,
+                                  child: ElevatedButton(
+                                    onPressed: () {},
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: CategoriesPage._brandRed,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(horizontal: 34),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      elevation: 0,
+                                      textStyle: const TextStyle(
+                                        fontSize: CategoriesPage._uiFontSize,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    child: const Text('Search'),
+                                  ),
                                 ),
                               ],
                             ),
@@ -289,7 +344,7 @@ class _CategoriesListMainAreaState extends State<_CategoriesListMainArea> {
                                         scrollDirection: Axis.horizontal,
                                         primary: false,
                                         child: ConstrainedBox(
-                                          constraints: const BoxConstraints(minWidth: 1000),
+                                          constraints: const BoxConstraints(minWidth: 1250),
                                           child: _CategoriesTable(
                                             rows: rows,
                                             onEditCategory: _onEditCategory,
@@ -324,19 +379,22 @@ class _AddCategoryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ElevatedButton.icon(
+    return OutlinedButton.icon(
       onPressed: () => onAddPressed(),
-      style: ElevatedButton.styleFrom(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: CategoriesPage._brandRed,
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF111827),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 25),
+        side: const BorderSide(color: CategoriesPage._brandRed, width: 1.5),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
-          side: const BorderSide(color: Color(0xFFE5E7EB)),
         ),
-        elevation: 0,
+        textStyle: const TextStyle(
+          fontSize: CategoriesPage._uiFontSize,
+          fontWeight: FontWeight.w600,
+        ),
       ),
-      icon: Icon(Icons.view_list_rounded, color: CategoriesPage._brandRed, size: 18),
+      icon: const Icon(Icons.view_list_rounded, size: 22),
       label: const Text('Add Category'),
     );
   }
@@ -362,20 +420,22 @@ class _CategoriesTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Table(
-      border: TableBorder.all(color: const Color(0xFFE5E7EB)),
+      border: const TableBorder(
+        horizontalInside: BorderSide(color: Color(0xFFE5E7EB)),
+        bottom: BorderSide(color: Color(0xFFE5E7EB)),
+      ),
       columnWidths: const {
-        0: FixedColumnWidth(100),
-        1: FixedColumnWidth(160),
-        2: FixedColumnWidth(380),
-        3: FixedColumnWidth(150),
-        4: FixedColumnWidth(120),
-        5: FixedColumnWidth(100),
+        0: FixedColumnWidth(130),
+        1: FixedColumnWidth(220),
+        2: FixedColumnWidth(520),
+        3: FixedColumnWidth(200),
+        4: FixedColumnWidth(160),
+        5: FixedColumnWidth(140),
       },
       children: [
         TableRow(
           decoration: const BoxDecoration(
             color: Color(0xFFF9FAFB),
-            border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
           ),
           children: const [
             _HeaderCell('Category ID'),
@@ -387,9 +447,7 @@ class _CategoriesTable extends StatelessWidget {
           ],
         ),
         ...rows.map((r) => TableRow(
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
-          ),
+          decoration: const BoxDecoration(),
           children: [
             _Cell(r['id'] ?? ''),
             _Cell(r['name'] ?? ''),
@@ -416,7 +474,7 @@ class _HeaderCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -425,10 +483,11 @@ class _HeaderCell extends StatelessWidget {
               text,
               style: const TextStyle(
                 fontWeight: FontWeight.w600,
-                fontSize: 14,
+                fontSize: CategoriesPage._tableFontSize,
                 color: Color(0xFF374151),
               ),
-              overflow: TextOverflow.ellipsis,
+              maxLines: 2,
+              softWrap: true,
             ),
           ),
           const Icon(Icons.expand_more, size: 16, color: Color(0xFF9CA3AF)),
@@ -445,10 +504,10 @@ class _Cell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       child: Text(
         text,
-        style: const TextStyle(fontSize: 14, color: Color(0xFF374151)),
+        style: const TextStyle(fontSize: CategoriesPage._tableFontSize, color: Color(0xFF374151)),
         overflow: TextOverflow.ellipsis,
       ),
     );
@@ -479,7 +538,7 @@ class _CategoryRowActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
@@ -493,12 +552,16 @@ class _CategoryRowActions extends StatelessWidget {
                       categoryName,
                       categoryDescription,
                     ),
-            icon: const Icon(Icons.edit, size: 18, color: Color(0xFFFD4A3A)),
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            padding: EdgeInsets.zero,
+            icon: const Icon(Icons.edit_outlined, size: 18, color: Color(0xFFFD4A3A)),
           ),
           IconButton(
             onPressed: categoryId.isEmpty
                 ? null
                 : () => onDeleteCategory(context, categoryId, categoryName),
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            padding: EdgeInsets.zero,
             icon: const Icon(Icons.delete_outline, size: 18, color: Color(0xFFFD4A3A)),
           ),
         ],
