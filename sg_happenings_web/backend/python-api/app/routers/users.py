@@ -3,7 +3,7 @@ from passlib.context import CryptContext
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.schemas import UserCreate
+from app.schemas import UserCreate, UserReplace
 from app.database import get_db
 from app.models import User, Event, Category, EventPosterApplication
 
@@ -15,6 +15,7 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 def _user_out(u: User):
     return {
         "id": u.userID,
+        "username": u.username,
         "name": u.name,
         "email": u.email,
         "role": u.role,
@@ -60,6 +61,37 @@ def create_user(req: UserCreate, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(user)
 
+    return {"user": _user_out(user)}
+
+
+@router.put("/{user_id}")
+def update_user(user_id: str, req: UserReplace, db: Session = Depends(get_db)):
+    """Replace user profile fields; set password only when a non-empty value is sent."""
+    user = db.query(User).filter(User.userID == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    username_normalized = req.username.lower().strip()
+    email_normalized = req.email.lower().strip()
+
+    other = db.query(User).filter(User.userID != user_id, func.lower(User.username) == username_normalized).first()
+    if other:
+        raise HTTPException(status_code=400, detail="Username already taken")
+
+    other_email = db.query(User).filter(User.userID != user_id, func.lower(User.email) == email_normalized).first()
+    if other_email:
+        raise HTTPException(status_code=400, detail="Email already registered")
+
+    user.username = req.username.strip()
+    user.name = req.name.strip()
+    user.email = req.email.strip()
+    user.role = req.role.strip()
+    user.status = req.status.strip()
+    if req.password.strip():
+        user.password_hash = pwd_context.hash(req.password)
+
+    db.commit()
+    db.refresh(user)
     return {"user": _user_out(user)}
 
 

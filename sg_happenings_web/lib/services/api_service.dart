@@ -64,6 +64,18 @@ class ApiService {
     final response = await http.delete(_buildUri(endpoint));
     return _handleResponse(response);
   }
+
+  static Future<Map<String, dynamic>> put(
+    String endpoint,
+    Map<String, dynamic> data,
+  ) async {
+    final response = await http.put(
+      _buildUri(endpoint),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode(data),
+    );
+    return _handleResponse(response);
+  }
 }
 
 

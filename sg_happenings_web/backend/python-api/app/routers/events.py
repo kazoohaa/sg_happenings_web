@@ -1,8 +1,9 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Event, User, Category
+from app.schemas import EventCreate, EventReplace
 
 router = APIRouter(prefix="/events", tags=["events"])
 
@@ -48,3 +49,144 @@ def list_events(db: Session = Depends(get_db)):
         )
 
     return {"events": out}
+
+
+@router.post("")
+def create_event(req: EventCreate, db: Session = Depends(get_db)):
+    """Create a new event."""
+    poster = db.query(User).filter(User.userID == req.event_poster_id.strip()).first()
+    if not poster:
+        raise HTTPException(status_code=404, detail="Event poster (user) not found")
+
+    category = db.query(Category).filter(Category.categoryID == req.category_id.strip()).first()
+    if not category:
+        raise HTTPException(status_code=404, detail="Category not found")
+
+    if req.end_time <= req.start_time:
+        raise HTTPException(status_code=400, detail="End time must be after start time")
+
+    new_id = f"EVT-{db.query(Event).count() + 1:03d}"
+
+    event = Event(
+        eventID=new_id,
+        eventPosterID=req.event_poster_id.strip(),
+        categoryID=req.category_id.strip(),
+        title=req.title.strip(),
+        description=req.description.strip() if req.description else None,
+        location=req.location.strip(),
+        latitude=req.latitude,
+        longitude=req.longitude,
+        start_time=req.start_time,
+        end_time=req.end_time,
+        capacity=req.capacity,
+        status=req.status.strip() if req.status else "Pending",
+    )
+    db.add(event)
+    db.commit()
+    db.refresh(event)
+
+    return {
+        "event": {
+            "event_id": event.eventID,
+            "event_poster_id": event.eventPosterID,
+            "category_id": event.categoryID,
+            "title": event.title,
+            "description": event.description,
+            "location": event.location,
+            "latitude": event.latitude,
+            "longitude": event.longitude,
+            "start_time": event.start_time.isoformat() if event.start_time else None,
+            "end_time": event.end_time.isoformat() if event.end_time else None,
+            "capacity": event.capacity,
+            "status": (event.status or "").lower(),
+        }
+    }
+
+
+@router.get("/{event_id}")
+def get_event(event_id: str, db: Session = Depends(get_db)):
+    event = db.query(Event).filter(Event.eventID == event_id).first()
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+
+    return {
+        "event": {
+            "event_id": event.eventID,
+            "event_poster_id": event.eventPosterID,
+            "category_id": event.categoryID,
+            "title": event.title,
+            "description": event.description,
+            "location": event.location,
+            "latitude": event.latitude,
+            "longitude": event.longitude,
+            "start_time": event.start_time.isoformat() if event.start_time else None,
+            "end_time": event.end_time.isoformat() if event.end_time else None,
+            "capacity": event.capacity,
+            "status": (event.status or "").lower(),
+            "created_at": event.created_on.isoformat() if event.created_on else None,
+            "updated_at": event.updated_at.isoformat() if event.updated_at else None,
+        }
+    }
+
+
+@router.put("/{event_id}")
+def replace_event(event_id: str, req: EventReplace, db: Session = Depends(get_db)):
+    event = db.query(Event).filter(Event.eventID == event_id).first()
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+
+    poster = db.query(User).filter(User.userID == req.event_poster_id.strip()).first()
+    if not poster:
+        raise HTTPException(status_code=404, detail="Event poster (user) not found")
+
+    category = db.query(Category).filter(Category.categoryID == req.category_id.strip()).first()
+    if not category:
+        raise HTTPException(status_code=404, detail="Category not found")
+
+    if req.end_time <= req.start_time:
+        raise HTTPException(status_code=400, detail="End time must be after start time")
+
+    event.eventPosterID = req.event_poster_id.strip()
+    event.categoryID = req.category_id.strip()
+    event.title = req.title.strip()
+    event.description = req.description.strip() if req.description else None
+    event.location = req.location.strip()
+    event.latitude = req.latitude
+    event.longitude = req.longitude
+    event.start_time = req.start_time
+    event.end_time = req.end_time
+    event.capacity = req.capacity
+    event.status = req.status.strip() if req.status else "Pending"
+
+    db.commit()
+    db.refresh(event)
+
+    return {
+        "event": {
+            "event_id": event.eventID,
+            "event_poster_id": event.eventPosterID,
+            "category_id": event.categoryID,
+            "title": event.title,
+            "description": event.description,
+            "location": event.location,
+            "latitude": event.latitude,
+            "longitude": event.longitude,
+            "start_time": event.start_time.isoformat() if event.start_time else None,
+            "end_time": event.end_time.isoformat() if event.end_time else None,
+            "capacity": event.capacity,
+            "status": (event.status or "").lower(),
+            "created_at": event.created_on.isoformat() if event.created_on else None,
+            "updated_at": event.updated_at.isoformat() if event.updated_at else None,
+        }
+    }
+
+
+@router.delete("/{event_id}")
+def delete_event(event_id: str, db: Session = Depends(get_db)):
+    event = db.query(Event).filter(Event.eventID == event_id).first()
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+
+    db.delete(event)
+    db.commit()
+    return {"ok": True, "deleted_event_id": event_id}

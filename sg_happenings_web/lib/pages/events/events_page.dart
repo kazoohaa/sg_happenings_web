@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../components/app_sidebar.dart';
 import '../../components/app_top_bar.dart';
 import '../../core/router/routes.dart';
@@ -15,18 +16,68 @@ class EventsPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.white,
       body: Row(
-        children: const [
-          AppSidebar(currentPage: Routes.events),
-          VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE5E7EB)),
-          Expanded(child: _MainArea()),
+        children: [
+          const AppSidebar(currentPage: Routes.events),
+          const VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE5E7EB)),
+          const Expanded(child: _EventsListMainArea()),
         ],
       ),
     );
   }
 }
 
-class _MainArea extends StatelessWidget {
-  const _MainArea();
+class _EventsListMainArea extends StatefulWidget {
+  const _EventsListMainArea();
+
+  @override
+  State<_EventsListMainArea> createState() => _EventsListMainAreaState();
+}
+
+class _EventsListMainAreaState extends State<_EventsListMainArea> {
+  late Future<Map<String, dynamic>> _eventsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _eventsFuture = ApiService.get('events');
+  }
+
+  void _reloadEvents() {
+    setState(() {
+      _eventsFuture = ApiService.get('events');
+    });
+  }
+
+  Future<void> _deleteEvent(BuildContext context, String eventId) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete event?'),
+        content: Text('This will permanently delete event "$eventId".'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: ElevatedButton.styleFrom(backgroundColor: EventsPage._brandRed, foregroundColor: Colors.white),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+
+    try {
+      await ApiService.delete('/events/$eventId');
+      if (!mounted) return;
+      _reloadEvents();
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Event deleted')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -190,7 +241,18 @@ class _MainArea extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                                _AddEventButton(),
+                                _AddEventButton(
+                                  onPressed: () async {
+                                    final created = await context.push<bool>(Routes.addEvent);
+                                    if (!mounted) return;
+                                    _reloadEvents();
+                                    if (created == true) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(content: Text('Event created')),
+                                      );
+                                    }
+                                  },
+                                ),
                               ],
                             ),
                             const SizedBox(height: 12),
@@ -213,7 +275,7 @@ class _MainArea extends StatelessWidget {
                             const SizedBox(height: 16),
                             Expanded(
                               child: FutureBuilder<Map<String, dynamic>>(
-                                future: ApiService.get('events'),
+                                future: _eventsFuture,
                                 builder: (context, snapshot) {
                                   if (snapshot.connectionState == ConnectionState.waiting) {
                                     return const Center(child: CircularProgressIndicator(color: Color(0xFFFD4A3A)));
@@ -245,6 +307,8 @@ class _MainArea extends StatelessWidget {
                                     final m = Map<String, dynamic>.from(e as Map);
                                     return {
                                       'event_id': (m['event_id'] ?? m['id'] ?? '').toString(),
+                                      'event_poster_id': (m['event_poster_id'] ?? m['eventPosterID'] ?? '').toString(),
+                                      'category_id': (m['category_id'] ?? m['categoryID'] ?? '').toString(),
                                       'event_poster_name': (m['event_poster_name'] ?? '').toString(),
                                       'category_name': (m['category_name'] ?? '').toString(),
                                       'title': (m['title'] ?? '').toString(),
@@ -267,7 +331,18 @@ class _MainArea extends StatelessWidget {
                                         primary: false,
                                         child: ConstrainedBox(
                                           constraints: const BoxConstraints(minWidth: 1200),
-                                          child: _EventsTable(rows: rows),
+                                          child: _EventsTable(
+                                            rows: rows,
+                                            onEdit: (row) async {
+                                              final saved = await context.push<bool>(
+                                                Routes.addEvent,
+                                                extra: row,
+                                              );
+                                              if (!mounted) return;
+                                              if (saved == true) _reloadEvents();
+                                            },
+                                            onDelete: (eventId) => _deleteEvent(context, eventId),
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -322,10 +397,14 @@ class _InputBox extends StatelessWidget {
 }
 
 class _AddEventButton extends StatelessWidget {
+  const _AddEventButton({required this.onPressed});
+
+  final Future<void> Function() onPressed;
+
   @override
   Widget build(BuildContext context) {
     return ElevatedButton.icon(
-      onPressed: () {},
+      onPressed: () => onPressed(),
       style: ElevatedButton.styleFrom(
         backgroundColor: Colors.white,
         foregroundColor: const Color(0xFF111827),
@@ -343,8 +422,14 @@ class _AddEventButton extends StatelessWidget {
 }
 
 class _EventsTable extends StatelessWidget {
-  const _EventsTable({required this.rows});
+  const _EventsTable({
+    required this.rows,
+    required this.onEdit,
+    required this.onDelete,
+  });
   final List<Map<String, dynamic>> rows;
+  final Future<void> Function(Map<String, dynamic> row) onEdit;
+  final Future<void> Function(String eventId) onDelete;
 
   static String _formatDateTime(String iso) {
     if (iso.isEmpty) return '—';
@@ -414,7 +499,11 @@ class _EventsTable extends StatelessWidget {
             _Cell(r['capacity']?.toString() ?? ''),
             _Cell((r['status'] ?? '').toString()),
             _Cell(_formatDateTime((r['created_at'] ?? '').toString())),
-            _EventActionsCell(),
+            _EventActionsCell(
+              eventId: (r['event_id'] ?? '').toString(),
+              onEdit: () => onEdit(r),
+              onDelete: () => onDelete((r['event_id'] ?? '').toString()),
+            ),
           ],
         )),
       ],
@@ -423,6 +512,16 @@ class _EventsTable extends StatelessWidget {
 }
 
 class _EventActionsCell extends StatelessWidget {
+  const _EventActionsCell({
+    required this.eventId,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final String eventId;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -431,11 +530,11 @@ class _EventActionsCell extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton(
-            onPressed: () {},
+            onPressed: eventId.isEmpty ? null : onEdit,
             icon: const Icon(Icons.edit, color: Color(0xFFFD4A3A), size: 18),
           ),
           IconButton(
-            onPressed: () {},
+            onPressed: eventId.isEmpty ? null : onDelete,
             icon: const Icon(Icons.delete_outline, color: Color(0xFFFD4A3A), size: 18),
           ),
         ],

@@ -95,6 +95,20 @@ class _UserListMainAreaState extends State<_UserListMainArea> {
     }
   }
 
+  Future<void> _onEditUser(BuildContext context, Map<String, dynamic> user) async {
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => _EditUserDialog(user: user),
+    );
+    if (!mounted) return;
+    if (saved == true) {
+      _reloadUsers();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('User updated')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -289,6 +303,7 @@ class _UserListMainAreaState extends State<_UserListMainArea> {
                                     final status = (m['status'] ?? 'Active').toString();
                                     return {
                                       'id': (m['id'] ?? '').toString(),
+                                      'username': (m['username'] ?? '').toString(),
                                       'employeeId': (m['employee_id'] ?? m['id'] ?? '').toString(),
                                       'name': (m['name'] ?? '').toString(),
                                       'alias': (m['alias'] ?? '').toString(),
@@ -310,6 +325,7 @@ class _UserListMainAreaState extends State<_UserListMainArea> {
                                           constraints: const BoxConstraints(minWidth: 900),
                                           child: _UserTable(
                                             users: users,
+                                            onEditUser: _onEditUser,
                                             onDeleteUser: _confirmAndDeleteUser,
                                           ),
                                         ),
@@ -337,10 +353,12 @@ class _UserListMainAreaState extends State<_UserListMainArea> {
 class _UserTable extends StatelessWidget {
   const _UserTable({
     required this.users,
+    required this.onEditUser,
     required this.onDeleteUser,
   });
 
   final List<Map<String, dynamic>> users;
+  final Future<void> Function(BuildContext context, Map<String, dynamic> user) onEditUser;
   final Future<void> Function(BuildContext context, String userId, String displayName)
       onDeleteUser;
 
@@ -395,8 +413,8 @@ class _UserTable extends StatelessWidget {
             _TableCell(
               '',
               isActions: true,
-              userId: user['id'] as String,
-              displayName: user['name'] as String,
+              userRow: user,
+              onEditUser: onEditUser,
               onDeleteUser: onDeleteUser,
             ),
           ],
@@ -442,8 +460,9 @@ class _TableCell extends StatelessWidget {
   final bool isLink;
   final bool isActions;
   final Color? textColor;
-  final String? userId;
-  final String? displayName;
+  final Map<String, dynamic>? userRow;
+  final Future<void> Function(BuildContext context, Map<String, dynamic> user)?
+      onEditUser;
   final Future<void> Function(BuildContext context, String userId, String displayName)?
       onDeleteUser;
 
@@ -452,23 +471,26 @@ class _TableCell extends StatelessWidget {
     this.isLink = false,
     this.isActions = false,
     this.textColor,
-    this.userId,
-    this.displayName,
+    this.userRow,
+    this.onEditUser,
     this.onDeleteUser,
   });
 
   @override
   Widget build(BuildContext context) {
     if (isActions) {
-      final id = userId ?? '';
-      final name = displayName ?? '';
+      final row = userRow;
+      final id = row?['id']?.toString() ?? '';
+      final name = row?['name']?.toString() ?? '';
       return Padding(
         padding: const EdgeInsets.all(8),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             IconButton(
-              onPressed: () {},
+              onPressed: row == null || onEditUser == null
+                  ? null
+                  : () => onEditUser!(context, row),
               icon: const Icon(
                 Icons.edit,
                 color: UserManagementPage._brandRed,
@@ -517,3 +539,199 @@ class _TableCell extends StatelessWidget {
   }
 }
 
+class _EditUserDialog extends StatefulWidget {
+  const _EditUserDialog({required this.user});
+
+  final Map<String, dynamic> user;
+
+  @override
+  State<_EditUserDialog> createState() => _EditUserDialogState();
+}
+
+class _EditUserDialogState extends State<_EditUserDialog> {
+  late final TextEditingController _usernameController;
+  late final TextEditingController _nameController;
+  late final TextEditingController _emailController;
+  late final TextEditingController _passwordController;
+  late String _role;
+  late String _status;
+  late List<String> _roleOptions;
+  late List<String> _statusOptions;
+  bool _saving = false;
+
+  static const _roles = ['Admin', 'Event Poster', 'User'];
+  static const _statuses = ['Active', 'Inactive'];
+
+  @override
+  void initState() {
+    super.initState();
+    final u = widget.user;
+    _usernameController = TextEditingController(text: u['username']?.toString() ?? '');
+    _nameController = TextEditingController(text: u['name']?.toString() ?? '');
+    _emailController = TextEditingController(text: u['email']?.toString() ?? '');
+    _passwordController = TextEditingController();
+    _role = u['role']?.toString() ?? 'User';
+    _roleOptions = List<String>.from(_roles);
+    if (!_roleOptions.contains(_role)) {
+      _roleOptions = [_role, ..._roleOptions];
+    }
+    _status = u['status']?.toString() ?? 'Active';
+    _statusOptions = List<String>.from(_statuses);
+    if (!_statusOptions.contains(_status)) {
+      _statusOptions = [_status, ..._statusOptions];
+    }
+  }
+
+  @override
+  void dispose() {
+    _usernameController.dispose();
+    _nameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final username = _usernameController.text.trim();
+    final name = _nameController.text.trim();
+    final email = _emailController.text.trim();
+    if (username.isEmpty || name.isEmpty || email.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Username, name, and email are required')),
+      );
+      return;
+    }
+    final id = widget.user['id']?.toString() ?? '';
+    if (id.isEmpty) return;
+
+    setState(() => _saving = true);
+    try {
+      await ApiService.put(
+        '/users/${Uri.encodeComponent(id)}',
+        {
+          'username': username,
+          'name': name,
+          'email': email,
+          'role': _role,
+          'status': _status,
+          'password': _passwordController.text,
+        },
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString().replaceFirst('Exception: ', '')),
+            backgroundColor: UserManagementPage._brandRed,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Edit user'),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: _usernameController,
+                decoration: const InputDecoration(
+                  labelText: 'Username',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _nameController,
+                decoration: const InputDecoration(
+                  labelText: 'Name',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(
+                  labelText: 'Email',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: _role,
+                decoration: const InputDecoration(
+                  labelText: 'Role',
+                  border: OutlineInputBorder(),
+                ),
+                items: _roleOptions
+                    .map((r) => DropdownMenuItem<String>(value: r, child: Text(r)))
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setState(() => _role = v);
+                },
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: _status,
+                decoration: const InputDecoration(
+                  labelText: 'Status',
+                  border: OutlineInputBorder(),
+                ),
+                items: _statusOptions
+                    .map((s) => DropdownMenuItem<String>(value: s, child: Text(s)))
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setState(() => _status = v);
+                },
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _passwordController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'New password (optional)',
+                  hintText: 'Leave blank to keep current',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.of(context).pop(false),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: _saving ? null : _save,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: UserManagementPage._brandRed,
+            foregroundColor: Colors.white,
+          ),
+          child: _saving
+              ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Text('Save'),
+        ),
+      ],
+    );
+  }
+}

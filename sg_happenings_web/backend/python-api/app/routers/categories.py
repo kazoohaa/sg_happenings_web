@@ -2,9 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.schemas import CategoryCreate
+from app.schemas import CategoryCreate, CategoryReplace
 from app.database import get_db
-from app.models import Category
+from app.models import Category, Event
 
 router = APIRouter(prefix="/categories", tags=["categories"])
 
@@ -59,3 +59,58 @@ def create_category(req: CategoryCreate, db: Session = Depends(get_db)):
             "created_on": created_on,
         }
     }
+
+
+@router.put("/{category_id}")
+def update_category(category_id: str, req: CategoryReplace, db: Session = Depends(get_db)):
+    category = db.query(Category).filter(Category.categoryID == category_id).first()
+    if not category:
+        raise HTTPException(status_code=404, detail="Category not found")
+
+    name_normalized = req.name.strip()
+    other = (
+        db.query(Category)
+        .filter(
+            Category.categoryID != category_id,
+            func.lower(Category.name) == name_normalized.lower(),
+        )
+        .first()
+    )
+    if other:
+        raise HTTPException(status_code=400, detail="Another category already uses this name")
+
+    category.name = name_normalized
+    category.description = (req.description.strip() or None)
+
+    db.commit()
+    db.refresh(category)
+
+    created_on = category.created_on.strftime("%d %B") if category.created_on else None
+    return {
+        "category": {
+            "id": category.categoryID,
+            "name": category.name,
+            "description": category.description,
+            "created_by": category.created_by or "System",
+            "created_on": created_on,
+        }
+    }
+
+
+@router.delete("/{category_id}")
+def delete_category(category_id: str, db: Session = Depends(get_db)):
+    """Delete a category if no events reference it."""
+    category = db.query(Category).filter(Category.categoryID == category_id).first()
+    if not category:
+        raise HTTPException(status_code=404, detail="Category not found")
+
+    event_count = db.query(Event).filter(Event.categoryID == category_id).count()
+    if event_count:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Cannot delete category: {event_count} event(s) use this category. Reassign or delete those events first.",
+        )
+
+    db.delete(category)
+    db.commit()
+    return {"ok": True}

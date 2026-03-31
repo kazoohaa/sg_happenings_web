@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../pages/add_category/add_category_page.dart';
+import '../../pages/add_event/add_event_page.dart';
 import '../../pages/add_user/add_user_page.dart';
 import '../../pages/categories/categories_page.dart';
 import '../../pages/dashboard/dashboard_page.dart';
@@ -48,6 +49,14 @@ class AppRouter {
         path: Routes.events,
         pageBuilder: (context, state) => const NoTransitionPage(
           child: EventsPage(),
+        ),
+      ),
+      GoRoute(
+        path: Routes.addEvent,
+        pageBuilder: (context, state) => NoTransitionPage(
+          child: AddEventPage(
+            initialEvent: state.extra is Map<String, dynamic> ? (state.extra as Map<String, dynamic>) : null,
+          ),
         ),
       ),
       GoRoute(

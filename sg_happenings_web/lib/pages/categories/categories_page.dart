@@ -48,6 +48,75 @@ class _CategoriesListMainAreaState extends State<_CategoriesListMainArea> {
     });
   }
 
+  Future<void> _confirmAndDeleteCategory(
+    BuildContext context,
+    String categoryId,
+    String displayName,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete category?'),
+        content: Text(
+          displayName.isNotEmpty
+              ? 'Remove "$displayName" ($categoryId)? This cannot be undone.'
+              : 'Remove category $categoryId? This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: CategoriesPage._brandRed),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await ApiService.delete('/categories/${Uri.encodeComponent(categoryId)}');
+      if (!mounted) return;
+      _reloadCategories();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Category deleted')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: CategoriesPage._brandRed,
+        ),
+      );
+    }
+  }
+
+  Future<void> _onEditCategory(
+    BuildContext context,
+    String categoryId,
+    String name,
+    String description,
+  ) async {
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => _EditCategoryDialog(
+        categoryId: categoryId,
+        initialName: name,
+        initialDescription: description,
+      ),
+    );
+    if (!mounted) return;
+    if (saved == true) {
+      _reloadCategories();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Category updated')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -221,7 +290,11 @@ class _CategoriesListMainAreaState extends State<_CategoriesListMainArea> {
                                         primary: false,
                                         child: ConstrainedBox(
                                           constraints: const BoxConstraints(minWidth: 1000),
-                                          child: _CategoriesTable(rows: rows),
+                                          child: _CategoriesTable(
+                                            rows: rows,
+                                            onEditCategory: _onEditCategory,
+                                            onDeleteCategory: _confirmAndDeleteCategory,
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -270,8 +343,21 @@ class _AddCategoryButton extends StatelessWidget {
 }
 
 class _CategoriesTable extends StatelessWidget {
-  const _CategoriesTable({required this.rows});
+  const _CategoriesTable({
+    required this.rows,
+    required this.onEditCategory,
+    required this.onDeleteCategory,
+  });
+
   final List<Map<String, String>> rows;
+  final Future<void> Function(
+    BuildContext context,
+    String categoryId,
+    String name,
+    String description,
+  ) onEditCategory;
+  final Future<void> Function(BuildContext context, String categoryId, String displayName)
+      onDeleteCategory;
 
   @override
   Widget build(BuildContext context) {
@@ -310,7 +396,13 @@ class _CategoriesTable extends StatelessWidget {
             _Cell(r['desc'] ?? ''),
             _Cell(r['createdBy'] ?? ''),
             _Cell(r['createdOn'] ?? ''),
-            _Cell.actions(),
+            _CategoryRowActions(
+              categoryId: r['id'] ?? '',
+              categoryName: r['name'] ?? '',
+              categoryDescription: r['desc'] ?? '',
+              onEditCategory: onEditCategory,
+              onDeleteCategory: onDeleteCategory,
+            ),
           ],
         )),
       ],
@@ -347,33 +439,11 @@ class _HeaderCell extends StatelessWidget {
 }
 
 class _Cell extends StatelessWidget {
-  const _Cell(this.text, {this.isActions = false});
-  const _Cell.actions() : this('', isActions: true);
+  const _Cell(this.text);
   final String text;
-  final bool isActions;
 
   @override
   Widget build(BuildContext context) {
-    if (isActions) {
-      return Padding(
-        padding: const EdgeInsets.all(8),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              onPressed: () {},
-              icon: const Icon(Icons.edit, size: 18, color: Color(0xFFFD4A3A)),
-            ),
-            IconButton(
-              onPressed: () {},
-              icon: const Icon(Icons.delete_outline, size: 18, color: Color(0xFFFD4A3A)),
-            ),
-          ],
-        ),
-      );
-    }
-
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       child: Text(
@@ -385,4 +455,179 @@ class _Cell extends StatelessWidget {
   }
 }
 
+class _CategoryRowActions extends StatelessWidget {
+  const _CategoryRowActions({
+    required this.categoryId,
+    required this.categoryName,
+    required this.categoryDescription,
+    required this.onEditCategory,
+    required this.onDeleteCategory,
+  });
+
+  final String categoryId;
+  final String categoryName;
+  final String categoryDescription;
+  final Future<void> Function(
+    BuildContext context,
+    String categoryId,
+    String name,
+    String description,
+  ) onEditCategory;
+  final Future<void> Function(BuildContext context, String categoryId, String displayName)
+      onDeleteCategory;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            onPressed: categoryId.isEmpty
+                ? null
+                : () => onEditCategory(
+                      context,
+                      categoryId,
+                      categoryName,
+                      categoryDescription,
+                    ),
+            icon: const Icon(Icons.edit, size: 18, color: Color(0xFFFD4A3A)),
+          ),
+          IconButton(
+            onPressed: categoryId.isEmpty
+                ? null
+                : () => onDeleteCategory(context, categoryId, categoryName),
+            icon: const Icon(Icons.delete_outline, size: 18, color: Color(0xFFFD4A3A)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EditCategoryDialog extends StatefulWidget {
+  const _EditCategoryDialog({
+    required this.categoryId,
+    required this.initialName,
+    required this.initialDescription,
+  });
+
+  final String categoryId;
+  final String initialName;
+  final String initialDescription;
+
+  @override
+  State<_EditCategoryDialog> createState() => _EditCategoryDialogState();
+}
+
+class _EditCategoryDialogState extends State<_EditCategoryDialog> {
+  late final TextEditingController _nameController;
+  late final TextEditingController _descriptionController;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.initialName);
+    _descriptionController = TextEditingController(text: widget.initialDescription);
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _descriptionController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final name = _nameController.text.trim();
+    if (name.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a name')),
+      );
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      await ApiService.put(
+        '/categories/${Uri.encodeComponent(widget.categoryId)}',
+        {
+          'name': name,
+          'description': _descriptionController.text.trim(),
+        },
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString().replaceFirst('Exception: ', '')),
+            backgroundColor: CategoriesPage._brandRed,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Edit category'),
+      content: SizedBox(
+        width: 400,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: _nameController,
+                decoration: const InputDecoration(
+                  labelText: 'Name',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _descriptionController,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Description',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.of(context).pop(false),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: _saving ? null : _save,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: CategoriesPage._brandRed,
+            foregroundColor: Colors.white,
+          ),
+          child: _saving
+              ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Text('Save'),
+        ),
+      ],
+    );
+  }
+}
 

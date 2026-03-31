@@ -1,4 +1,6 @@
-from pydantic import BaseModel
+from datetime import datetime
+
+from pydantic import BaseModel, Field
 
 
 class LoginRequest(BaseModel):
@@ -24,3 +26,49 @@ class UserCreate(BaseModel):
     email: str
     password: str
     role: str = "User"
+
+
+class UserReplace(BaseModel):
+    """Full user update from admin UI; empty password keeps the current hash."""
+
+    username: str
+    name: str
+    email: str
+    role: str
+    status: str
+    password: str = ""
+
+
+class CategoryReplace(BaseModel):
+    name: str
+    description: str
+
+
+class EventCreate(BaseModel):
+    event_poster_id: str
+    category_id: str
+    title: str
+    description: str | None = None
+    location: str
+    latitude: float | None = None
+    longitude: float | None = None
+    start_time: datetime
+    end_time: datetime
+    capacity: int = Field(gt=0)
+    status: str = "Pending"
+
+
+class EventReplace(BaseModel):
+    """Full event update from admin UI."""
+
+    event_poster_id: str
+    category_id: str
+    title: str
+    description: str | None = None
+    location: str
+    latitude: float | None = None
+    longitude: float | None = None
+    start_time: datetime
+    end_time: datetime
+    capacity: int = Field(gt=0)
+    status: str = "Pending"
