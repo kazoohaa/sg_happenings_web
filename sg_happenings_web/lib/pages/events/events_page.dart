@@ -128,7 +128,7 @@ class _EventsListMainAreaState extends State<_EventsListMainArea> {
                       Icon(Icons.chevron_right, size: 20, color: EventsPage._brandRed),
                       SizedBox(width: 8),
                       Text(
-                        'List of Events',
+                        'Manage Events',
                         style: TextStyle(
                           fontSize: 26,
                           fontWeight: FontWeight.w600,

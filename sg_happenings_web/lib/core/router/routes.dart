@@ -5,6 +5,7 @@ class Routes {
   static const String addCategory = '/categories/add';
   static const String events = '/events';
   static const String addEvent = '/events/add';
+  static const String eventsVerification = '/events/verification';
   static const String notifications = '/notifications';
   static const String sendNotifications = '/notifications/send';
   static const String userManagement = '/users';

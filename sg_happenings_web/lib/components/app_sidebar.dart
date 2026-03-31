@@ -58,6 +58,18 @@ class _AppSidebarState extends State<AppSidebar> {
         icon: Icons.event_outlined,
         label: 'Events',
         route: Routes.events,
+        children: [
+          _SidebarEntry(
+            icon: Icons.event_note_outlined,
+            label: 'Manage Events',
+            route: Routes.events,
+          ),
+          _SidebarEntry(
+            icon: Icons.verified_outlined,
+            label: 'Events Verification',
+            route: Routes.eventsVerification,
+          ),
+        ],
       ),
       _SidebarEntry(
         icon: Icons.notifications_none,

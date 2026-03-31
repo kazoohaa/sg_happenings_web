@@ -76,6 +76,18 @@ class ApiService {
     );
     return _handleResponse(response);
   }
+
+  static Future<Map<String, dynamic>> patch(
+    String endpoint,
+    Map<String, dynamic> data,
+  ) async {
+    final response = await http.patch(
+      _buildUri(endpoint),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode(data),
+    );
+    return _handleResponse(response);
+  }
 }
 
 

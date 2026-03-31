@@ -72,3 +72,7 @@ class EventReplace(BaseModel):
     end_time: datetime
     capacity: int = Field(gt=0)
     status: str = "Pending"
+
+
+class EventStatusUpdate(BaseModel):
+    status: str

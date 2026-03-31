@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Event, User, Category
-from app.schemas import EventCreate, EventReplace
+from app.schemas import EventCreate, EventReplace, EventStatusUpdate
 
 router = APIRouter(prefix="/events", tags=["events"])
 
@@ -190,3 +190,25 @@ def delete_event(event_id: str, db: Session = Depends(get_db)):
     db.delete(event)
     db.commit()
     return {"ok": True, "deleted_event_id": event_id}
+
+
+@router.patch("/{event_id}/status")
+def update_event_status(event_id: str, req: EventStatusUpdate, db: Session = Depends(get_db)):
+    event = db.query(Event).filter(Event.eventID == event_id).first()
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+
+    status = (req.status or "").strip()
+    if not status:
+        raise HTTPException(status_code=400, detail="Status is required")
+
+    allowed = {"pending", "approved", "rejected"}
+    normalized = status.lower()
+    if normalized not in allowed:
+        raise HTTPException(status_code=400, detail="Invalid status")
+
+    # Store with initial cap for readability
+    event.status = normalized.capitalize()
+    db.commit()
+    db.refresh(event)
+    return {"ok": True, "event_id": event.eventID, "status": (event.status or "").lower()}
