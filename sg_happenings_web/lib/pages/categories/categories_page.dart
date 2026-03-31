@@ -100,13 +100,13 @@ class _CategoriesListMainAreaState extends State<_CategoriesListMainArea> {
     String name,
     String description,
   ) async {
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => _EditCategoryDialog(
-        categoryId: categoryId,
-        initialName: name,
-        initialDescription: description,
-      ),
+    final saved = await context.push<bool>(
+      Routes.addCategory,
+      extra: {
+        'id': categoryId,
+        'name': name,
+        'description': description,
+      },
     );
     if (!mounted) return;
     if (saved == true) {

@@ -9,7 +9,7 @@ class AppTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 64,
+      height: 76,
       color: Colors.white,
       padding: const EdgeInsets.symmetric(horizontal: 20),
       alignment: Alignment.centerLeft,
@@ -49,12 +49,12 @@ class _Logo extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Icon(Icons.add_location, color: _brandRed, size: 28),
-        const SizedBox(width: 8),
+        Icon(Icons.add_location, color: _brandRed, size: 38),
+        const SizedBox(width: 10),
         Text(
           'SG Happenings',
           style: TextStyle(
-            fontSize: 20,
+            fontSize: 28,
             fontWeight: FontWeight.w700,
             color: _brandRed,
             letterSpacing: -0.3,

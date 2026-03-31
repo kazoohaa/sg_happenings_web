@@ -6,7 +6,14 @@ import '../../core/router/routes.dart';
 import '../../services/api_service.dart';
 
 class AddCategoryPage extends StatefulWidget {
-  const AddCategoryPage({super.key});
+  const AddCategoryPage({
+    super.key,
+    this.initialCategory,
+  });
+
+  /// When provided, the page works in "edit" mode.
+  /// Expected keys: `id`, `name`, `description`.
+  final Map<String, dynamic>? initialCategory;
 
   @override
   State<AddCategoryPage> createState() => _AddCategoryPageState();
@@ -14,11 +21,23 @@ class AddCategoryPage extends StatefulWidget {
 
 class _AddCategoryPageState extends State<AddCategoryPage> {
   static const Color _brandRed = Color(0xFFFD4A3A);
-  static const Color _topBar = Color(0xFFF8F1E6);
   static const Color _contentBg = Color(0xFFF6F7FA);
 
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
+
+  bool get _isEdit => (widget.initialCategory?['id'] ?? '').toString().trim().isNotEmpty;
+  String get _categoryId => (widget.initialCategory?['id'] ?? '').toString().trim();
+
+  @override
+  void initState() {
+    super.initState();
+    final c = widget.initialCategory;
+    if (c != null) {
+      _nameController.text = (c['name'] ?? '').toString();
+      _descriptionController.text = (c['description'] ?? c['desc'] ?? '').toString();
+    }
+  }
 
   @override
   void dispose() {
@@ -49,10 +68,17 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
       return;
     }
     try {
-      await ApiService.post('/categories', {
-        'name': name,
-        'description': description,
-      });
+      if (_isEdit) {
+        await ApiService.put('/categories/${Uri.encodeComponent(_categoryId)}', {
+          'name': name,
+          'description': description,
+        });
+      } else {
+        await ApiService.post('/categories', {
+          'name': name,
+          'description': description,
+        });
+      }
       if (!mounted) return;
       if (context.canPop()) {
         context.pop(true);
@@ -92,9 +118,9 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const SizedBox(height: 8),
-                          const Text(
-                            'Add Category',
-                            style: TextStyle(
+                          Text(
+                            _isEdit ? 'Edit Category' : 'Add Category',
+                            style: const TextStyle(
                               fontSize: 28,
                               fontWeight: FontWeight.w700,
                               color: Color(0xFF111827),
@@ -130,9 +156,9 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
                                             borderRadius: BorderRadius.circular(2),
                                           ),
                                         ),
-                                        const Text(
-                                          'Add New Category',
-                                          style: TextStyle(
+                                        Text(
+                                          _isEdit ? 'Edit Category' : 'Add New Category',
+                                          style: const TextStyle(
                                             fontSize: 18,
                                             fontWeight: FontWeight.w600,
                                             color: Color(0xFF374151),
@@ -227,7 +253,7 @@ class _AddCategoryPageState extends State<AddCategoryPage> {
                                             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                           ),
-                                          child: const Text('Submit'),
+                                          child: Text(_isEdit ? 'Save changes' : 'Submit'),
                                         ),
                                       ],
                                     ),

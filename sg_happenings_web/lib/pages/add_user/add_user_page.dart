@@ -1,14 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../components/app_sidebar.dart';
 import '../../components/app_top_bar.dart';
 import '../../core/router/routes.dart';
 import '../../services/api_service.dart';
 
 class AddUserPage extends StatelessWidget {
-  const AddUserPage({super.key});
+  const AddUserPage({
+    super.key,
+    this.initialUser,
+  });
+
+  /// When provided, the page works in "edit" mode.
+  /// Expected keys: `id`, `username`, `name`, `email`, `role`, `status`.
+  final Map<String, dynamic>? initialUser;
 
   static const Color _brandRed = Color(0xFFFD4A3A);
-  static const Color _topBar = Color(0xFFF8F1E6);
   static const Color _contentBg = Color(0xFFF6F7FA);
 
   @override
@@ -16,10 +23,10 @@ class AddUserPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.white,
       body: Row(
-        children: const [
-          AppSidebar(currentPage: Routes.userManagement),
-          VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE5E7EB)),
-          Expanded(child: _MainArea()),
+        children: [
+          const AppSidebar(currentPage: Routes.userManagement),
+          const VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE5E7EB)),
+          Expanded(child: _MainArea(initialUser: initialUser)),
         ],
       ),
     );
@@ -27,7 +34,9 @@ class AddUserPage extends StatelessWidget {
 }
 
 class _MainArea extends StatefulWidget {
-  const _MainArea();
+  const _MainArea({this.initialUser});
+
+  final Map<String, dynamic>? initialUser;
 
   @override
   State<_MainArea> createState() => _MainAreaState();
@@ -40,12 +49,38 @@ class _MainAreaState extends State<_MainArea> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   String? _selectedRole;
+  String? _selectedStatus;
 
   final List<String> _userRoles = [
     'Admin',
     'Event Poster',
     'User',
   ];
+
+  final List<String> _userStatuses = [
+    'Active',
+    'Inactive',
+  ];
+
+  bool get _isEdit => (widget.initialUser?['id'] ?? '').toString().trim().isNotEmpty;
+  String get _userId => (widget.initialUser?['id'] ?? '').toString().trim();
+
+  @override
+  void initState() {
+    super.initState();
+    final u = widget.initialUser;
+    if (u != null) {
+      _nameController.text = (u['name'] ?? '').toString();
+      _usernameController.text = (u['username'] ?? '').toString();
+      _emailController.text = (u['email'] ?? '').toString();
+      final role = (u['role'] ?? '').toString();
+      if (role.isNotEmpty) _selectedRole = role;
+      final status = (u['status'] ?? '').toString();
+      _selectedStatus = status.isNotEmpty ? status : 'Active';
+    } else {
+      _selectedStatus = 'Active';
+    }
+  }
 
   @override
   void dispose() {
@@ -72,9 +107,9 @@ class _MainAreaState extends State<_MainArea> {
                 children: [
                   const SizedBox(height: 8),
                   // Page title
-                  const Text(
-                    'Add User',
-                    style: TextStyle(
+                  Text(
+                    _isEdit ? 'Edit User' : 'Add User',
+                    style: const TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF374151),
@@ -113,9 +148,9 @@ class _MainAreaState extends State<_MainArea> {
                                       borderRadius: BorderRadius.circular(2),
                                     ),
                                   ),
-                                  const Text(
-                                    'Add New User',
-                                    style: TextStyle(
+                                  Text(
+                                    _isEdit ? 'Edit User' : 'Add New User',
+                                    style: const TextStyle(
                                       fontSize: 18,
                                       fontWeight: FontWeight.w600,
                                       color: Color(0xFF374151),
@@ -196,18 +231,42 @@ class _MainAreaState extends State<_MainArea> {
                                         },
                                       ),
                                       const SizedBox(height: 24),
-                                      // Password field
+                                      if (_isEdit) ...[
+                                        _DropdownField(
+                                          label: 'Status',
+                                          isRequired: true,
+                                          value: _selectedStatus,
+                                          items: _userStatuses,
+                                          hintText: 'Select Status',
+                                          onChanged: (value) {
+                                            setState(() {
+                                              _selectedStatus = value;
+                                            });
+                                          },
+                                          validator: (value) {
+                                            if (value == null || value.isEmpty) {
+                                              return 'Please select a status';
+                                            }
+                                            return null;
+                                          },
+                                        ),
+                                        const SizedBox(height: 24),
+                                      ],
+                                      // Password field (optional in edit)
                                       _FormField(
                                         label: 'Password',
-                                        isRequired: true,
+                                        isRequired: !_isEdit,
                                         controller: _passwordController,
-                                        hintText: 'Enter Password',
+                                        hintText: _isEdit ? 'Leave blank to keep current' : 'Enter Password',
                                         isPassword: true,
                                         validator: (value) {
-                                          if (value == null || value.isEmpty) {
+                                          if (!_isEdit && (value == null || value.isEmpty)) {
                                             return 'Please enter a password';
                                           }
-                                          if (value.length < 6) {
+                                          if (_isEdit && (value == null || value.isEmpty)) {
+                                            return null;
+                                          }
+                                          if (value == null || value.length < 6) {
                                             return 'Password must be at least 6 characters';
                                           }
                                           return null;
@@ -251,7 +310,7 @@ class _MainAreaState extends State<_MainArea> {
                                         borderRadius: BorderRadius.circular(8),
                                       ),
                                     ),
-                                    child: const Text('Submit'),
+                                    child: Text(_isEdit ? 'Save changes' : 'Submit'),
                                   ),
                                 ],
                               ),
@@ -272,6 +331,28 @@ class _MainAreaState extends State<_MainArea> {
 
   Future<void> _handleSubmit() async {
     try {
+      if (_selectedRole == null || _selectedRole!.trim().isEmpty) {
+        throw Exception('Please select a role');
+      }
+
+      if (_isEdit) {
+        await ApiService.put('/users/${Uri.encodeComponent(_userId)}', {
+          'username': _usernameController.text.trim(),
+          'name': _nameController.text.trim(),
+          'email': _emailController.text.trim(),
+          'role': _selectedRole!,
+          'status': (_selectedStatus ?? 'Active'),
+          'password': _passwordController.text,
+        });
+        if (!mounted) return;
+        if (context.canPop()) {
+          context.pop(true);
+        } else {
+          context.go(Routes.userManagement);
+        }
+        return;
+      }
+
       await ApiService.post('/users', {
         'username': _usernameController.text.trim(),
         'name': _nameController.text.trim(),
@@ -280,24 +361,11 @@ class _MainAreaState extends State<_MainArea> {
         'role': _selectedRole!,
       });
       if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (BuildContext context) {
-          return AlertDialog(
-            title: const Text('Success'),
-            content: const Text('User has been added successfully!'),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  Navigator.pop(context);
-                },
-                child: const Text('OK'),
-              ),
-            ],
-          );
-        },
-      );
+      if (context.canPop()) {
+        context.pop(true);
+      } else {
+        context.go(Routes.userManagement);
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

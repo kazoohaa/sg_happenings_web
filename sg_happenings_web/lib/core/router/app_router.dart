@@ -41,8 +41,11 @@ class AppRouter {
       ),
       GoRoute(
         path: Routes.addCategory,
-        pageBuilder: (context, state) => const NoTransitionPage(
-          child: AddCategoryPage(),
+        pageBuilder: (context, state) => NoTransitionPage(
+          child: AddCategoryPage(
+            initialCategory:
+                state.extra is Map<String, dynamic> ? (state.extra as Map<String, dynamic>) : null,
+          ),
         ),
       ),
       GoRoute(
@@ -79,8 +82,11 @@ class AppRouter {
       ),
       GoRoute(
         path: Routes.addUser,
-        pageBuilder: (context, state) => const NoTransitionPage(
-          child: AddUserPage(),
+        pageBuilder: (context, state) => NoTransitionPage(
+          child: AddUserPage(
+            initialUser:
+                state.extra is Map<String, dynamic> ? (state.extra as Map<String, dynamic>) : null,
+          ),
         ),
       ),
       GoRoute(

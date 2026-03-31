@@ -10,16 +10,25 @@ class UserManagementPage extends StatelessWidget {
 
   static const Color _brandRed = Color(0xFFFD4A3A);
   static const Color _contentBg = Color(0xFFF6F7FA);
+  static const double _uiFontSize = 18;
+  static const double _tableFontSize = 17;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: Row(
+      body: Column(
         children: const [
-          AppSidebar(currentPage: Routes.userManagement),
-          VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE5E7EB)),
-          Expanded(child: _UserListMainArea()),
+          AppTopBar(),
+          Expanded(
+            child: Row(
+              children: [
+                AppSidebar(currentPage: Routes.userManagement),
+                VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE5E7EB)),
+                Expanded(child: _UserListMainArea()),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -36,11 +45,18 @@ class _UserListMainArea extends StatefulWidget {
 
 class _UserListMainAreaState extends State<_UserListMainArea> {
   late Future<Map<String, dynamic>> _usersFuture;
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _usersFuture = ApiService.get('users');
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   void _reloadUsers() {
@@ -96,10 +112,7 @@ class _UserListMainAreaState extends State<_UserListMainArea> {
   }
 
   Future<void> _onEditUser(BuildContext context, Map<String, dynamic> user) async {
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => _EditUserDialog(user: user),
-    );
+    final saved = await context.push<bool>(Routes.addUser, extra: user);
     if (!mounted) return;
     if (saved == true) {
       _reloadUsers();
@@ -114,7 +127,6 @@ class _UserListMainAreaState extends State<_UserListMainArea> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const AppTopBar(),
         Expanded(
           child: Container(
             color: UserManagementPage._contentBg,
@@ -130,7 +142,7 @@ class _UserListMainAreaState extends State<_UserListMainArea> {
                       const Text(
                         'User Management',
                         style: TextStyle(
-                          fontSize: 24,
+                          fontSize: 30,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF374151),
                         ),
@@ -145,7 +157,7 @@ class _UserListMainAreaState extends State<_UserListMainArea> {
                       const Text(
                         'Manage Users',
                         style: TextStyle(
-                          fontSize: 20,
+                          fontSize: 26,
                           fontWeight: FontWeight.w600,
                           color: UserManagementPage._brandRed,
                         ),
@@ -175,8 +187,8 @@ class _UserListMainAreaState extends State<_UserListMainArea> {
                             Row(
                               children: [
                                 Container(
-                                  width: 4,
-                                  height: 20,
+                                  width: 10,
+                                  height: 25,
                                   margin: const EdgeInsets.only(right: 12),
                                   decoration: BoxDecoration(
                                     color: UserManagementPage._brandRed,
@@ -187,27 +199,37 @@ class _UserListMainAreaState extends State<_UserListMainArea> {
                                   child: Text(
                                     'List of Users',
                                     style: TextStyle(
-                                      fontSize: 18,
+                                      fontSize: 25,
                                       fontWeight: FontWeight.w600,
                                       color: Color(0xFF374151),
                                     ),
                                   ),
                                 ),
-                                ElevatedButton.icon(
+                                OutlinedButton.icon(
                                   onPressed: () async {
-                                    await context.push(Routes.addUser);
-                                    if (mounted) _reloadUsers();
+                                    final created = await context.push<bool>(Routes.addUser);
+                                    if (!mounted) return;
+                                    _reloadUsers();
+                                    if (created == true) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(content: Text('User created')),
+                                      );
+                                    }
                                   },
-                                  icon: const Icon(Icons.person_add, size: 18, color: Colors.white),
+                                  icon: const Icon(Icons.person_add, size: 22),
                                   label: const Text('Add User'),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: UserManagementPage._brandRed,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: UserManagementPage._brandRed,
+                                    backgroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 25),
+                                    side: const BorderSide(color: UserManagementPage._brandRed, width: 1.5),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(8),
                                     ),
-                                    elevation: 0,
+                                    textStyle: const TextStyle(
+                                      fontSize: UserManagementPage._uiFontSize,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -217,52 +239,85 @@ class _UserListMainAreaState extends State<_UserListMainArea> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: Container(
-                                    height: 40,
-                                    decoration: BoxDecoration(
-                                      border: Border.all(color: const Color(0xFFD1D5DB)),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        const SizedBox(width: 12),
-                                        const Expanded(
-                                          child: TextField(
-                                            decoration: InputDecoration(
-                                              hintText: 'Search',
-                                              border: InputBorder.none,
-                                              hintStyle: TextStyle(
-                                                color: Color(0xFF9CA3AF),
-                                                fontSize: 14,
-                                              ),
-                                            ),
-                                          ),
+                                  child: SizedBox(
+                                    height: 52,
+                                    child: TextField(
+                                      controller: _searchController,
+                                      style: const TextStyle(fontSize: UserManagementPage._uiFontSize),
+                                      decoration: InputDecoration(
+                                        hintText: 'Type Search',
+                                        hintStyle: const TextStyle(
+                                          color: Color(0xFF9CA3AF),
+                                          fontSize: UserManagementPage._uiFontSize,
                                         ),
-                                        IconButton(
-                                          onPressed: () {},
-                                          icon: const Icon(
-                                            Icons.search,
-                                            color: Color(0xFF9CA3AF),
-                                            size: 20,
-                                          ),
+                                        filled: true,
+                                        fillColor: Colors.white,
+                                        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(10),
+                                          borderSide: const BorderSide(color: Color(0xFFD1D5DB)),
                                         ),
-                                      ],
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(10),
+                                          borderSide: const BorderSide(color: Color(0xFFD1D5DB)),
+                                        ),
+                                        focusedBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(10),
+                                          borderSide: const BorderSide(color: Color(0xFF9CA3AF)),
+                                        ),
+                                        suffixIcon: const Padding(
+                                          padding: EdgeInsets.only(right: 10),
+                                          child: Icon(Icons.search, color: Color(0xFF111827), size: 22),
+                                        ),
+                                        suffixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                                      ),
                                     ),
                                   ),
                                 ),
                                 const SizedBox(width: 12),
-                                ElevatedButton(
-                                  onPressed: () {},
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: UserManagementPage._brandRed,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
+                                SizedBox(
+                                  height: 52,
+                                  child: OutlinedButton(
+                                    onPressed: () {
+                                      _searchController.clear();
+                                      setState(() {});
+                                    },
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: const Color(0xFF374151),
+                                      backgroundColor: const Color(0xFFF3F4F6),
+                                      padding: const EdgeInsets.symmetric(horizontal: 30),
+                                      side: const BorderSide(color: Color(0xFFD1D5DB)),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      textStyle: const TextStyle(
+                                        fontSize: UserManagementPage._uiFontSize,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
-                                    elevation: 0,
+                                    child: const Text('Clear'),
                                   ),
-                                  child: const Text('Search'),
+                                ),
+                                const SizedBox(width: 12),
+                                SizedBox(
+                                  height: 52,
+                                  child: ElevatedButton(
+                                    onPressed: () {},
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: UserManagementPage._brandRed,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(horizontal: 34),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      elevation: 0,
+                                      textStyle: const TextStyle(
+                                        fontSize: UserManagementPage._uiFontSize,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    child: const Text('Search'),
+                                  ),
                                 ),
                               ],
                             ),
@@ -322,7 +377,9 @@ class _UserListMainAreaState extends State<_UserListMainArea> {
                                         scrollDirection: Axis.horizontal,
                                         primary: false,
                                         child: ConstrainedBox(
-                                          constraints: const BoxConstraints(minWidth: 900),
+                                          // Make the table wider than the viewport so horizontal
+                                          // scrolling feels natural when there are many columns.
+                                          constraints: const BoxConstraints(minWidth: 1150),
                                           child: _UserTable(
                                             users: users,
                                             onEditUser: _onEditUser,
@@ -365,22 +422,24 @@ class _UserTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Table(
-      border: TableBorder.all(color: const Color(0xFFE5E7EB)),
+      border: const TableBorder(
+        horizontalInside: BorderSide(color: Color(0xFFE5E7EB)),
+        bottom: BorderSide(color: Color(0xFFE5E7EB)),
+      ),
       columnWidths: const {
-        0: FixedColumnWidth(80),
-        1: FixedColumnWidth(140),
-        2: FixedColumnWidth(200),
-        3: FixedColumnWidth(100),
-        4: FixedColumnWidth(100),
-        5: FixedColumnWidth(80),
-        6: FixedColumnWidth(100),
+        0: FixedColumnWidth(110), // User ID
+        1: FixedColumnWidth(190), // Name
+        2: FixedColumnWidth(320), // Email
+        3: FixedColumnWidth(160), // User Role
+        4: FixedColumnWidth(150), // Created On
+        5: FixedColumnWidth(110), // Status
+        6: FixedColumnWidth(140), // Actions
       },
       children: [
         // Table header
         TableRow(
           decoration: const BoxDecoration(
             color: Color(0xFFF9FAFB),
-            border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
           ),
           children: [
             _TableHeaderCell('User ID'),
@@ -394,9 +453,7 @@ class _UserTable extends StatelessWidget {
         ),
         // Table rows
         ...users.map((user) => TableRow(
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
-          ),
+          decoration: const BoxDecoration(),
           children: [
             _TableCell(user['id']),
             _TableCell(user['name']),
@@ -432,7 +489,7 @@ class _TableHeaderCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -441,14 +498,15 @@ class _TableHeaderCell extends StatelessWidget {
               text,
               style: const TextStyle(
                 fontWeight: FontWeight.w600,
-                fontSize: 14,
+                fontSize: UserManagementPage._tableFontSize,
                 color: Color(0xFF374151),
               ),
-              overflow: TextOverflow.ellipsis,
+              maxLines: 2,
+              softWrap: true,
             ),
           ),
           const SizedBox(width: 4),
-          const Icon(Icons.expand_more, size: 16, color: Color(0xFF9CA3AF)),
+          const Icon(Icons.keyboard_arrow_down, size: 16, color: Color(0xFF9CA3AF)),
         ],
       ),
     );
@@ -483,7 +541,7 @@ class _TableCell extends StatelessWidget {
       final id = row?['id']?.toString() ?? '';
       final name = row?['name']?.toString() ?? '';
       return Padding(
-        padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -491,8 +549,10 @@ class _TableCell extends StatelessWidget {
               onPressed: row == null || onEditUser == null
                   ? null
                   : () => onEditUser!(context, row),
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+              padding: EdgeInsets.zero,
               icon: const Icon(
-                Icons.edit,
+                Icons.edit_outlined,
                 color: UserManagementPage._brandRed,
                 size: 18,
               ),
@@ -501,8 +561,10 @@ class _TableCell extends StatelessWidget {
               onPressed: id.isEmpty || onDeleteUser == null
                   ? null
                   : () => onDeleteUser!(context, id, name),
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+              padding: EdgeInsets.zero,
               icon: const Icon(
-                Icons.delete,
+                Icons.delete_outline,
                 color: UserManagementPage._brandRed,
                 size: 18,
               ),
@@ -513,7 +575,7 @@ class _TableCell extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: isLink
           ? GestureDetector(
               onTap: () {},
@@ -521,7 +583,7 @@ class _TableCell extends StatelessWidget {
                 text,
                 style: const TextStyle(
                   color: Color(0xFF2563EB),
-                  fontSize: 14,
+                  fontSize: UserManagementPage._tableFontSize,
                   decoration: TextDecoration.underline,
                 ),
                 overflow: TextOverflow.ellipsis,
@@ -530,7 +592,7 @@ class _TableCell extends StatelessWidget {
           : Text(
               text,
               style: TextStyle(
-                fontSize: 14,
+                fontSize: UserManagementPage._tableFontSize,
                 color: textColor ?? const Color(0xFF374151),
               ),
               overflow: TextOverflow.ellipsis,
