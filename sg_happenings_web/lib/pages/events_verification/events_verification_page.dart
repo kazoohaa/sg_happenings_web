@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import '../../components/app_sidebar.dart';
 import '../../components/app_top_bar.dart';
 import '../../core/router/routes.dart';
@@ -42,6 +43,8 @@ class _MainArea extends StatefulWidget {
 
 class _MainAreaState extends State<_MainArea> {
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _vScroll = ScrollController();
+  final ScrollController _hScroll = ScrollController();
 
   @override
   void initState() {
@@ -51,6 +54,8 @@ class _MainAreaState extends State<_MainArea> {
   @override
   void dispose() {
     _searchController.dispose();
+    _vScroll.dispose();
+    _hScroll.dispose();
     super.dispose();
   }
 
@@ -212,43 +217,82 @@ class _MainAreaState extends State<_MainArea> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    Scrollbar(
-                      thumbVisibility: true,
-                      child: SingleChildScrollView(
+                    ScrollConfiguration(
+                      behavior: ScrollConfiguration.of(context).copyWith(
+                        dragDevices: {
+                          PointerDeviceKind.mouse,
+                          PointerDeviceKind.touch,
+                          PointerDeviceKind.trackpad,
+                        },
+                      ),
+                      child: Scrollbar(
+                        controller: _vScroll,
+                        thumbVisibility: true,
                         child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minWidth: 1250),
-                            child: Table(
-                              border: const TableBorder(
-                                horizontalInside: BorderSide(color: Color(0xFFE5E7EB)),
-                                bottom: BorderSide(color: Color(0xFFE5E7EB)),
-                              ),
-                              columnWidths: const {
-                                0: FixedColumnWidth(140),
-                                1: FixedColumnWidth(320),
-                                2: FixedColumnWidth(220),
-                                3: FixedColumnWidth(220),
-                                4: FixedColumnWidth(260),
-                                5: FixedColumnWidth(220),
-                                6: FixedColumnWidth(220),
-                                7: FixedColumnWidth(160),
+                          controller: _vScroll,
+                          primary: false,
+                          child: Scrollbar(
+                            controller: _hScroll,
+                            thumbVisibility: true,
+                            notificationPredicate: (n) => n.metrics.axis == Axis.horizontal,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onHorizontalDragUpdate: (details) {
+                                if (!_hScroll.hasClients) return;
+                                final next = (_hScroll.offset - details.delta.dx).clamp(
+                                  _hScroll.position.minScrollExtent,
+                                  _hScroll.position.maxScrollExtent,
+                                );
+                                _hScroll.jumpTo(next.toDouble());
                               },
-                              children: const [
-                                TableRow(
-                                  decoration: BoxDecoration(color: Color(0xFFF9FAFB)),
-                                  children: [
-                                    _HeaderCell('Event ID'),
-                                    _HeaderCell('Title'),
-                                    _HeaderCell('Poster Name'),
-                                    _HeaderCell('Category Name'),
-                                    _HeaderCell('Location'),
-                                    _HeaderCell('Start Time'),
-                                    _HeaderCell('End Time'),
-                                    _HeaderCell('Approve/Reject'),
-                                  ],
+                              child: SingleChildScrollView(
+                                controller: _hScroll,
+                                scrollDirection: Axis.horizontal,
+                                primary: false,
+                                physics: const ClampingScrollPhysics(),
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(minWidth: 1700),
+                                  child: Table(
+                                    border: const TableBorder(
+                                      horizontalInside: BorderSide(color: Color(0xFFE5E7EB)),
+                                      bottom: BorderSide(color: Color(0xFFE5E7EB)),
+                                    ),
+                                    columnWidths: const {
+                                      0: FixedColumnWidth(180), // Event application ID
+                                      1: FixedColumnWidth(160), // Poster ID
+                                      2: FixedColumnWidth(160), // Category ID
+                                      3: FixedColumnWidth(320), // Title
+                                      4: FixedColumnWidth(260), // Location
+                                      5: FixedColumnWidth(220), // Start datetime
+                                      6: FixedColumnWidth(220), // End datetime
+                                      7: FixedColumnWidth(140), // Capacity
+                                      8: FixedColumnWidth(160), // Reviewed status
+                                      9: FixedColumnWidth(190), // Created on
+                                      10: FixedColumnWidth(190), // Reviewed on
+                                      11: FixedColumnWidth(180), // Approve/Reject
+                                    },
+                                    children: const [
+                                      TableRow(
+                                        decoration: BoxDecoration(color: Color(0xFFF9FAFB)),
+                                        children: [
+                                          _HeaderCell('Event Application ID'),
+                                          _HeaderCell('Event Poster ID'),
+                                          _HeaderCell('Category ID'),
+                                          _HeaderCell('Title'),
+                                          _HeaderCell('Location'),
+                                          _HeaderCell('Start DateTime'),
+                                          _HeaderCell('End DateTime'),
+                                          _HeaderCell('Capacity'),
+                                          _HeaderCell('Reviewed Status'),
+                                          _HeaderCell('Created On'),
+                                          _HeaderCell('Reviewed On'),
+                                          _HeaderCell('Approve/Reject'),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ],
+                              ),
                             ),
                           ),
                         ),

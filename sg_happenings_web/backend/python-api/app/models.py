@@ -20,6 +20,16 @@ class User(Base):
     events = relationship("Event", back_populates="event_poster")
     applications = relationship("EventPosterApplication", foreign_keys="EventPosterApplication.userID", back_populates="user")
     reviewed_applications = relationship("EventPosterApplication", foreign_keys="EventPosterApplication.reviewed_by", back_populates="reviewer")
+    submitted_event_applications = relationship(
+        "EventApplication",
+        foreign_keys="EventApplication.eventPosterID",
+        back_populates="poster",
+    )
+    reviewed_event_applications = relationship(
+        "EventApplication",
+        foreign_keys="EventApplication.reviewed_by",
+        back_populates="reviewer",
+    )
 
 
 class Category(Base):
@@ -33,6 +43,7 @@ class Category(Base):
 
     events = relationship("Event", back_populates="category")
     creator = relationship("User")
+    event_applications = relationship("EventApplication", back_populates="category")
 
 
 class Event(Base):
@@ -49,14 +60,14 @@ class Event(Base):
     latitude = Column(Float, nullable=True)
     longitude = Column(Float, nullable=True)
 
-    start_time = Column(DateTime, nullable=False)
-    end_time = Column(DateTime, nullable=False)
+    start_datetime = Column(DateTime, nullable=False)
+    end_datetime = Column(DateTime, nullable=False)
 
     capacity = Column(Integer, nullable=False)
     status = Column(String, nullable=False, default="Pending")
 
     created_on = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    updated_on = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     event_poster = relationship("User", back_populates="events")
     category = relationship("Category", back_populates="events")
@@ -87,7 +98,47 @@ class EventMedia(Base):
 
     eventMediaID = Column(String, primary_key=True, index=True)
     eventID = Column(String, ForeignKey("events.eventID"), nullable=False)
-    mediaType = Column(String, nullable=False)
     mediaURL = Column(String, nullable=False)
 
     event = relationship("Event", back_populates="event_media")
+
+class EventApplication(Base):
+    __tablename__ = "event_applications"
+
+    eventApplicationID = Column(String, primary_key=True, index=True)
+    eventPosterID = Column(String, ForeignKey("users.userID"), nullable=False)
+    categoryID = Column(String, ForeignKey("categories.categoryID"), nullable=False)
+
+    title = Column(String, nullable=False)
+    description = Column(Text, nullable=False)
+    location = Column(String, nullable=False)
+    latitude = Column(Float, nullable=True)
+    longitude = Column(Float, nullable=True)
+
+    start_datetime = Column(DateTime, nullable=False)
+    end_datetime = Column(DateTime, nullable=False)
+    capacity = Column(Integer, nullable=True)
+
+    reviewed_status = Column(String, nullable=False, default="Pending")
+    admin_remarks = Column(Text, nullable=True)
+
+    reviewed_by = Column(String, ForeignKey("users.userID"), nullable=True)
+    reviewed_on = Column(DateTime, nullable=True)
+
+    created_on = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_on = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+    # Relationships
+    poster = relationship("User", foreign_keys=[eventPosterID], back_populates="submitted_event_applications")
+    reviewer = relationship("User", foreign_keys=[reviewed_by], back_populates="reviewed_event_applications")
+    category = relationship("Category", back_populates="event_applications")
+    media = relationship("EventApplicationMedia", back_populates="event_application", cascade="all, delete-orphan")
+
+class EventApplicationMedia(Base):
+    __tablename__ = "event_application_media"
+
+    eventApplicationMediaID = Column(String, primary_key=True, index=True)
+    eventApplicationID = Column(String, ForeignKey("event_applications.eventApplicationID"), nullable=False)
+    mediaURL = Column(String, nullable=False)
+
+    event_application = relationship("EventApplication", back_populates="media")
