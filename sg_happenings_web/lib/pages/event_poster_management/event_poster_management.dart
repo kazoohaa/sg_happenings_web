@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../components/app_sidebar.dart';
 import '../../components/app_top_bar.dart';
+import '../../components/empty_state.dart';
 import '../../core/router/routes.dart';
 
 class EventPosterManagementPage extends StatelessWidget {
@@ -252,14 +253,9 @@ class _MainAreaState extends State<_MainArea> {
                               ),
                             ),
                             const SizedBox(height: 14),
-                            const Center(
-                              child: Text(
-                                'No pending event posters yet.',
-                                style: TextStyle(
-                                  fontSize: EventPosterManagementPage._uiFontSize,
-                                  color: Color(0xFF6B7280),
-                                ),
-                              ),
+                            const EmptyState(
+                              title: 'Nothing to see here',
+                              subtitle: 'No pending event poster applications yet.',
                             ),
                           ],
                         ),

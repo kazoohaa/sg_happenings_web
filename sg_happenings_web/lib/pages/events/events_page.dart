@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:go_router/go_router.dart';
 import '../../components/app_sidebar.dart';
 import '../../components/app_top_bar.dart';
+import '../../components/empty_state.dart';
 import '../../core/router/routes.dart';
 import '../../services/api_service.dart';
 
@@ -392,6 +393,61 @@ class _EventsListMainAreaState extends State<_EventsListMainArea> {
                                   }
                                   final data = snapshot.data ?? {};
                                   final raw = (data['events'] as List?) ?? [];
+                                  if (raw.isEmpty) {
+                                    return Column(
+                                      children: [
+                                        // Keep column headers visible even when empty.
+                                        SizedBox(
+                                          height: 76,
+                                          child: ScrollConfiguration(
+                                            behavior: ScrollConfiguration.of(context).copyWith(
+                                              dragDevices: {
+                                                PointerDeviceKind.mouse,
+                                                PointerDeviceKind.touch,
+                                                PointerDeviceKind.trackpad,
+                                              },
+                                            ),
+                                            child: Scrollbar(
+                                              controller: _hScroll,
+                                              thumbVisibility: true,
+                                              notificationPredicate: (n) => n.metrics.axis == Axis.horizontal,
+                                              child: GestureDetector(
+                                                behavior: HitTestBehavior.opaque,
+                                                onHorizontalDragUpdate: (details) {
+                                                  if (!_hScroll.hasClients) return;
+                                                  final next = (_hScroll.offset - details.delta.dx).clamp(
+                                                    _hScroll.position.minScrollExtent,
+                                                    _hScroll.position.maxScrollExtent,
+                                                  );
+                                                  _hScroll.jumpTo(next.toDouble());
+                                                },
+                                                child: SingleChildScrollView(
+                                                  controller: _hScroll,
+                                                  scrollDirection: Axis.horizontal,
+                                                  primary: false,
+                                                  physics: const ClampingScrollPhysics(),
+                                                  child: ConstrainedBox(
+                                                    constraints: const BoxConstraints(minWidth: 1850),
+                                                    child: _EventsTable(
+                                                      rows: const [],
+                                                      onEdit: (_) async {},
+                                                      onDelete: (_) async {},
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        const Expanded(
+                                          child: EmptyState(
+                                            title: 'Nothing to see here',
+                                            subtitle: 'No events found yet.',
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  }
                                   final rows = raw.map<Map<String, dynamic>>((e) {
                                     final m = Map<String, dynamic>.from(e as Map);
                                     return {

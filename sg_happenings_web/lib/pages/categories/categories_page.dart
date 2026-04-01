@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../components/app_sidebar.dart';
 import '../../components/app_top_bar.dart';
+import '../../components/empty_state.dart';
 import '../../core/router/routes.dart';
 import '../../services/api_service.dart';
 
@@ -326,6 +327,12 @@ class _CategoriesListMainAreaState extends State<_CategoriesListMainArea> {
                                   }
                                   final data = snapshot.data ?? {};
                                   final raw = (data['categories'] as List?) ?? [];
+                                  if (raw.isEmpty) {
+                                    return const EmptyState(
+                                      title: 'Nothing to see here',
+                                      subtitle: 'No categories found yet.',
+                                    );
+                                  }
                                   final rows = raw.map<Map<String, String>>((e) {
                                     final m = Map<String, dynamic>.from(e as Map);
                                     return {

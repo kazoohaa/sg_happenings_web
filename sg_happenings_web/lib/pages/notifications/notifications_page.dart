@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../components/app_sidebar.dart';
 import '../../components/app_top_bar.dart';
+import '../../components/empty_state.dart';
 import '../../core/router/routes.dart';
 import '../../services/api_service.dart';
 
@@ -180,6 +181,12 @@ class _MainArea extends StatelessWidget {
                                   }
                                   final data = snapshot.data ?? {};
                                   final raw = (data['notifications'] as List?) ?? [];
+                                  if (raw.isEmpty) {
+                                    return const EmptyState(
+                                      title: 'Nothing to see here',
+                                      subtitle: 'No notifications found yet.',
+                                    );
+                                  }
                                   final rows = raw.map<Map<String, String>>((e) {
                                     final m = Map<String, dynamic>.from(e as Map);
                                     return {

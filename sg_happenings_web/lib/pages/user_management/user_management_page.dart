@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../components/app_sidebar.dart';
 import '../../components/app_top_bar.dart';
+import '../../components/empty_state.dart';
 import '../../core/router/routes.dart';
 import '../../services/api_service.dart';
 
@@ -353,6 +354,12 @@ class _UserListMainAreaState extends State<_UserListMainArea> {
                                   }
                                   final data = snapshot.data ?? {};
                                   final raw = (data['users'] as List?) ?? [];
+                                  if (raw.isEmpty) {
+                                    return const EmptyState(
+                                      title: 'Nothing to see here',
+                                      subtitle: 'No users found yet.',
+                                    );
+                                  }
                                   final users = raw.map<Map<String, dynamic>>((e) {
                                     final m = Map<String, dynamic>.from(e as Map);
                                     final status = (m['status'] ?? 'Active').toString();

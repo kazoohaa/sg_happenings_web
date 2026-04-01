@@ -14,17 +14,17 @@ def list_events(db: Session = Depends(get_db)):
         db.query(Event, User, Category)
         .join(User, Event.eventPosterID == User.userID)
         .join(Category, Event.categoryID == Category.categoryID)
-        .order_by(Event.start_time.asc())
+        .order_by(Event.start_datetime.asc())
         .all()
     )
 
     out = []
     for e, poster, category in rows:
         status = (e.status or "").lower()
-        start_time = e.start_time.isoformat() if e.start_time else None
-        end_time = e.end_time.isoformat() if e.end_time else None
+        start_time = e.start_datetime.isoformat() if e.start_datetime else None
+        end_time = e.end_datetime.isoformat() if e.end_datetime else None
         created_at = e.created_on.isoformat() if e.created_on else None
-        updated_at = e.updated_at.isoformat() if e.updated_at else None
+        updated_at = e.updated_on.isoformat() if e.updated_on else None
 
         out.append(
             {
@@ -76,8 +76,8 @@ def create_event(req: EventCreate, db: Session = Depends(get_db)):
         location=req.location.strip(),
         latitude=req.latitude,
         longitude=req.longitude,
-        start_time=req.start_time,
-        end_time=req.end_time,
+        start_datetime=req.start_time,
+        end_datetime=req.end_time,
         capacity=req.capacity,
         status=req.status.strip() if req.status else "Pending",
     )
@@ -95,8 +95,8 @@ def create_event(req: EventCreate, db: Session = Depends(get_db)):
             "location": event.location,
             "latitude": event.latitude,
             "longitude": event.longitude,
-            "start_time": event.start_time.isoformat() if event.start_time else None,
-            "end_time": event.end_time.isoformat() if event.end_time else None,
+            "start_time": event.start_datetime.isoformat() if event.start_datetime else None,
+            "end_time": event.end_datetime.isoformat() if event.end_datetime else None,
             "capacity": event.capacity,
             "status": (event.status or "").lower(),
         }
@@ -119,12 +119,12 @@ def get_event(event_id: str, db: Session = Depends(get_db)):
             "location": event.location,
             "latitude": event.latitude,
             "longitude": event.longitude,
-            "start_time": event.start_time.isoformat() if event.start_time else None,
-            "end_time": event.end_time.isoformat() if event.end_time else None,
+            "start_time": event.start_datetime.isoformat() if event.start_datetime else None,
+            "end_time": event.end_datetime.isoformat() if event.end_datetime else None,
             "capacity": event.capacity,
             "status": (event.status or "").lower(),
             "created_at": event.created_on.isoformat() if event.created_on else None,
-            "updated_at": event.updated_at.isoformat() if event.updated_at else None,
+            "updated_at": event.updated_on.isoformat() if event.updated_on else None,
         }
     }
 
@@ -153,8 +153,8 @@ def replace_event(event_id: str, req: EventReplace, db: Session = Depends(get_db
     event.location = req.location.strip()
     event.latitude = req.latitude
     event.longitude = req.longitude
-    event.start_time = req.start_time
-    event.end_time = req.end_time
+    event.start_datetime = req.start_time
+    event.end_datetime = req.end_time
     event.capacity = req.capacity
     event.status = req.status.strip() if req.status else "Pending"
 
@@ -171,12 +171,12 @@ def replace_event(event_id: str, req: EventReplace, db: Session = Depends(get_db
             "location": event.location,
             "latitude": event.latitude,
             "longitude": event.longitude,
-            "start_time": event.start_time.isoformat() if event.start_time else None,
-            "end_time": event.end_time.isoformat() if event.end_time else None,
+            "start_time": event.start_datetime.isoformat() if event.start_datetime else None,
+            "end_time": event.end_datetime.isoformat() if event.end_datetime else None,
             "capacity": event.capacity,
             "status": (event.status or "").lower(),
             "created_at": event.created_on.isoformat() if event.created_on else None,
-            "updated_at": event.updated_at.isoformat() if event.updated_at else None,
+            "updated_at": event.updated_on.isoformat() if event.updated_on else None,
         }
     }
 
