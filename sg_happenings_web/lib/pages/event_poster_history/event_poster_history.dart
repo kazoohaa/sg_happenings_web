@@ -1,24 +1,47 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
+import 'package:go_router/go_router.dart';
 import '../../components/app_sidebar.dart';
 import '../../components/app_top_bar.dart';
+import '../../components/empty_state.dart';
 import '../../core/router/routes.dart';
+import '../../services/api_service.dart';
 
 class EventPosterHistoryPage extends StatelessWidget {
   const EventPosterHistoryPage({super.key});
 
   static const Color _brandRed = Color(0xFFFD4A3A);
-  static const Color _topBar = Color(0xFFF8F1E6);
   static const Color _contentBg = Color(0xFFF6F7FA);
+  static const double _uiFontSize = 18;
+  static const double _tableFontSize = 17;
+
+  static const Color _statusApproved = Color(0xFF10B981);
+  static const Color _statusRejected = Color(0xFFEF4444);
+
+  /// Green for Approved, red for Rejected; neutral otherwise.
+  static Color statusColorForDisplay(String displayStatus) {
+    final t = displayStatus.trim().toLowerCase();
+    if (t == 'approved') return _statusApproved;
+    if (t == 'rejected') return _statusRejected;
+    return const Color(0xFF374151);
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: Row(
+      body: Column(
         children: const [
-          AppSidebar(currentPage: Routes.eventPosterManagement),
-          VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE5E7EB)),
-          Expanded(child: _MainArea()),
+          AppTopBar(),
+          Expanded(
+            child: Row(
+              children: [
+                AppSidebar(currentPage: Routes.eventPosterManagement),
+                VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE5E7EB)),
+                Expanded(child: _MainArea()),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -30,10 +53,136 @@ class _MainArea extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return const _HistoryMainArea();
+  }
+}
+
+class _HistoryMainArea extends StatefulWidget {
+  const _HistoryMainArea();
+
+  @override
+  State<_HistoryMainArea> createState() => _HistoryMainAreaState();
+}
+
+class _HistoryMainAreaState extends State<_HistoryMainArea> {
+  late Future<Map<String, dynamic>> _appsFuture;
+  final TextEditingController _searchController = TextEditingController();
+  final ScrollController _vScroll = ScrollController();
+  final ScrollController _hScroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _appsFuture = ApiService.get('event-posters');
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _vScroll.dispose();
+    _hScroll.dispose();
+    super.dispose();
+  }
+
+  String _capitalizeFirst(String s) {
+    final t = s.trim();
+    if (t.isEmpty) return '';
+    final lower = t.toLowerCase();
+    return lower[0].toUpperCase() + lower.substring(1);
+  }
+
+  /// Normalize API values like `reject` for display.
+  String _displayStatus(String raw) {
+    final t = raw.trim().toLowerCase();
+    if (t == 'reject') return 'Rejected';
+    return _capitalizeFirst(raw);
+  }
+
+  void _openDetails(BuildContext context, Map<String, String> row) {
+    showDialog<void>(
+      context: context,
+      builder: (context) {
+        Widget field(String label, String value, {bool isLink = false, Color? valueColor}) {
+          final v = value.trim().isEmpty ? '-' : value.trim();
+          final Color bodyColor;
+          if (isLink) {
+            bodyColor = const Color(0xFF2563EB);
+          } else if (valueColor != null) {
+            bodyColor = valueColor;
+          } else {
+            bodyColor = const Color(0xFF111827);
+          }
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF374151),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                isLink
+                    ? SelectableText(
+                        v,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: Color(0xFF2563EB),
+                          decoration: TextDecoration.underline,
+                        ),
+                      )
+                    : SelectableText(
+                        v,
+                        style: TextStyle(fontSize: 14, color: bodyColor, fontWeight: valueColor != null ? FontWeight.w600 : null),
+                      ),
+              ],
+            ),
+          );
+        }
+
+        return AlertDialog(
+          title: Text(
+            'Application ${row['id'] ?? ''}',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  field('Name', row['name'] ?? ''),
+                  field('Email', row['email'] ?? '', isLink: true),
+                  field('Organization', row['organization'] ?? ''),
+                  field('Website', row['website'] ?? '', isLink: true),
+                  field('Description', row['description'] ?? ''),
+                  field('Created On', row['created_on'] ?? ''),
+                  field(
+                    'Status',
+                    row['status'] ?? '',
+                    valueColor: EventPosterHistoryPage.statusColorForDisplay(row['status'] ?? ''),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close')),
+          ],
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const AppTopBar(),
         Expanded(
           child: Container(
             color: EventPosterHistoryPage._contentBg,
@@ -43,43 +192,39 @@ class _MainArea extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: 8),
-                  // Breadcrumb
                   Row(
                     children: [
+                      IconButton(
+                        tooltip: 'Back',
+                        onPressed: () => context.pop(),
+                        icon: const Icon(Icons.arrow_back, color: Color(0xFF374151)),
+                      ),
                       const Text(
                         'User Management',
                         style: TextStyle(
-                          fontSize: 24,
+                          fontSize: 30,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF374151),
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const Icon(
-                        Icons.chevron_right,
-                        color: EventPosterHistoryPage._brandRed,
-                        size: 20,
-                      ),
+                      const Icon(Icons.chevron_right, color: EventPosterHistoryPage._brandRed, size: 20),
                       const SizedBox(width: 8),
                       const Text(
                         'Verify Event Posters',
                         style: TextStyle(
-                          fontSize: 20,
+                          fontSize: 26,
                           fontWeight: FontWeight.w600,
                           color: EventPosterHistoryPage._brandRed,
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const Icon(
-                        Icons.chevron_right,
-                        color: EventPosterHistoryPage._brandRed,
-                        size: 20,
-                      ),
+                      const Icon(Icons.chevron_right, color: EventPosterHistoryPage._brandRed, size: 20),
                       const SizedBox(width: 8),
                       const Text(
                         'History',
                         style: TextStyle(
-                          fontSize: 20,
+                          fontSize: 26,
                           fontWeight: FontWeight.w600,
                           color: EventPosterHistoryPage._brandRed,
                         ),
@@ -87,168 +232,6 @@ class _MainArea extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 24),
-                  // Filter By Section
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.04),
-                          blurRadius: 12,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Section title with red bar
-                          Row(
-                            children: [
-                              Container(
-                                width: 4,
-                                height: 20,
-                                margin: const EdgeInsets.only(right: 12),
-                                decoration: BoxDecoration(
-                                  color: EventPosterHistoryPage._brandRed,
-                                  borderRadius: BorderRadius.circular(2),
-                                ),
-                              ),
-                              const Text(
-                                'Filter By',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF374151),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 20),
-                          // Filter inputs
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'Start Date',
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w500,
-                                        color: Color(0xFF374151),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Container(
-                                      height: 40,
-                                      decoration: BoxDecoration(
-                                        border: Border.all(color: const Color(0xFFD1D5DB)),
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          const SizedBox(width: 12),
-                                          const Expanded(
-                                            child: TextField(
-                                              decoration: InputDecoration(
-                                                hintText: 'Select start date',
-                                                border: InputBorder.none,
-                                                hintStyle: TextStyle(
-                                                  color: Color(0xFF9CA3AF),
-                                                  fontSize: 14,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                          IconButton(
-                                            onPressed: () {},
-                                            icon: const Icon(
-                                              Icons.calendar_today,
-                                              color: Color(0xFF9CA3AF),
-                                              size: 16,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'End Date',
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w500,
-                                        color: Color(0xFF374151),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Container(
-                                      height: 40,
-                                      decoration: BoxDecoration(
-                                        border: Border.all(color: const Color(0xFFD1D5DB)),
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          const SizedBox(width: 12),
-                                          const Expanded(
-                                            child: TextField(
-                                              decoration: InputDecoration(
-                                                hintText: 'Select end date',
-                                                border: InputBorder.none,
-                                                hintStyle: TextStyle(
-                                                  color: Color(0xFF9CA3AF),
-                                                  fontSize: 14,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                          IconButton(
-                                            onPressed: () {},
-                                            icon: const Icon(
-                                              Icons.calendar_today,
-                                              color: Color(0xFF9CA3AF),
-                                              size: 16,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 16),
-                              ElevatedButton(
-                                onPressed: () {},
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: EventPosterHistoryPage._brandRed,
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                ),
-                                child: const Text('Search'),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  // History of Event Posters Section
                   Expanded(
                     child: Container(
                       decoration: BoxDecoration(
@@ -267,107 +250,271 @@ class _MainArea extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Section title with red bar
                             Row(
                               children: [
                                 Container(
-                                  width: 4,
-                                  height: 20,
+                                  width: 10,
+                                  height: 25,
                                   margin: const EdgeInsets.only(right: 12),
                                   decoration: BoxDecoration(
                                     color: EventPosterHistoryPage._brandRed,
                                     borderRadius: BorderRadius.circular(2),
                                   ),
                                 ),
-                                const Text(
-                                  'History of Event Posters',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFF374151),
+                                const Expanded(
+                                  child: Text(
+                                    'Event Poster History',
+                                    style: TextStyle(
+                                      fontSize: 25,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF374151),
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 20),
-                            // Search bar
+                            const SizedBox(height: 12),
                             Row(
                               children: [
                                 Expanded(
-                                  child: Container(
-                                    height: 40,
-                                    decoration: BoxDecoration(
-                                      border: Border.all(color: const Color(0xFFD1D5DB)),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        const SizedBox(width: 12),
-                                        const Expanded(
-                                          child: TextField(
-                                            decoration: InputDecoration(
-                                              hintText: 'Search',
-                                              border: InputBorder.none,
-                                              hintStyle: TextStyle(
-                                                color: Color(0xFF9CA3AF),
-                                                fontSize: 14,
-                                              ),
-                                            ),
-                                          ),
+                                  child: SizedBox(
+                                    height: 52,
+                                    child: TextField(
+                                      controller: _searchController,
+                                      style: const TextStyle(fontSize: EventPosterHistoryPage._uiFontSize),
+                                      decoration: InputDecoration(
+                                        hintText: 'Type Search',
+                                        hintStyle: const TextStyle(
+                                          color: Color(0xFF9CA3AF),
+                                          fontSize: EventPosterHistoryPage._uiFontSize,
                                         ),
-                                        IconButton(
-                                          onPressed: () {},
-                                          icon: const Icon(
-                                            Icons.clear,
-                                            color: Color(0xFF9CA3AF),
-                                            size: 16,
-                                          ),
+                                        filled: true,
+                                        fillColor: Colors.white,
+                                        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(10),
+                                          borderSide: const BorderSide(color: Color(0xFFD1D5DB)),
                                         ),
-                                      ],
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(10),
+                                          borderSide: const BorderSide(color: Color(0xFFD1D5DB)),
+                                        ),
+                                        focusedBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(10),
+                                          borderSide: const BorderSide(color: Color(0xFF9CA3AF)),
+                                        ),
+                                        suffixIcon: const Padding(
+                                          padding: EdgeInsets.only(right: 10),
+                                          child: Icon(Icons.search, color: Color(0xFF111827), size: 22),
+                                        ),
+                                        suffixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                                      ),
                                     ),
                                   ),
                                 ),
                                 const SizedBox(width: 12),
-                                ElevatedButton(
-                                  onPressed: () {},
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: EventPosterHistoryPage._brandRed,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
+                                SizedBox(
+                                  height: 52,
+                                  child: OutlinedButton(
+                                    onPressed: () {
+                                      _searchController.clear();
+                                      setState(() {});
+                                    },
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: const Color(0xFF374151),
+                                      backgroundColor: const Color(0xFFF3F4F6),
+                                      padding: const EdgeInsets.symmetric(horizontal: 30),
+                                      side: const BorderSide(color: Color(0xFFD1D5DB)),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                      textStyle: const TextStyle(
+                                        fontSize: EventPosterHistoryPage._uiFontSize,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
+                                    child: const Text('Clear'),
                                   ),
-                                  child: const Text('Search'),
+                                ),
+                                const SizedBox(width: 12),
+                                SizedBox(
+                                  height: 52,
+                                  child: ElevatedButton(
+                                    onPressed: () => setState(() {}),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: EventPosterHistoryPage._brandRed,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(horizontal: 34),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                      elevation: 0,
+                                      textStyle: const TextStyle(
+                                        fontSize: EventPosterHistoryPage._uiFontSize,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    child: const Text('Search'),
+                                  ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 20),
-                            // Event Poster history table
+                            const SizedBox(height: 16),
                             Expanded(
-                              child: LayoutBuilder(
-                                builder: (context, constraints) {
-                                  return Scrollbar(
-                                    thumbVisibility: true,
-                                    trackVisibility: true,
-                                    thickness: 8.0,
-                                    radius: const Radius.circular(4.0),
-                                    child: SingleChildScrollView(
-                                      scrollDirection: Axis.vertical,
-                                      child: Scrollbar(
-                                        thumbVisibility: true,
-                                        trackVisibility: true,
-                                        thickness: 8.0,
-                                        radius: const Radius.circular(4.0),
-                                        scrollbarOrientation: ScrollbarOrientation.bottom,
-                                        child: SingleChildScrollView(
-                                          scrollDirection: Axis.horizontal,
-                                          physics: const BouncingScrollPhysics(),
-                                          child: ConstrainedBox(
-                                            constraints: const BoxConstraints(
-                                              minWidth: 1800, // Fixed minimum width to ensure horizontal scrolling
+                              child: FutureBuilder<Map<String, dynamic>>(
+                                future: _appsFuture,
+                                builder: (context, snapshot) {
+                                  if (snapshot.connectionState == ConnectionState.waiting) {
+                                    return const Center(
+                                      child: CircularProgressIndicator(color: EventPosterHistoryPage._brandRed),
+                                    );
+                                  }
+                                  if (snapshot.hasError) {
+                                    return Center(
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(vertical: 24),
+                                        child: Text(
+                                          snapshot.error.toString().replaceFirst('Exception: ', ''),
+                                          style: const TextStyle(color: Color(0xFF6B7280)),
+                                        ),
+                                      ),
+                                    );
+                                  }
+
+                                  final data = snapshot.data ?? {};
+                                  final raw = (data['event_posters'] as List?) ?? [];
+
+                                  bool isHistoryStatus(String s) {
+                                    final t = s.toLowerCase().trim();
+                                    return t == 'approved' || t == 'rejected' || t == 'reject';
+                                  }
+
+                                  final history = raw
+                                      .map<Map<String, dynamic>>((e) => Map<String, dynamic>.from(e as Map))
+                                      .where((m) => isHistoryStatus((m['status'] ?? '').toString()))
+                                      .toList();
+
+                                  final q = _searchController.text.trim().toLowerCase();
+                                  final filtered = q.isEmpty
+                                      ? history
+                                      : history.where((m) {
+                                          final hay = [
+                                            m['name'],
+                                            m['email'],
+                                            m['organization'],
+                                            m['website'],
+                                            m['description'],
+                                            m['status'],
+                                          ].join(' ').toLowerCase();
+                                          return hay.contains(q);
+                                        }).toList();
+
+                                  final rows = filtered.map<Map<String, String>>((m) {
+                                    return {
+                                      'id': (m['id'] ?? '').toString(),
+                                      'name': (m['name'] ?? '').toString(),
+                                      'email': (m['email'] ?? '').toString(),
+                                      'organization': (m['organization'] ?? '').toString(),
+                                      'website': (m['website'] ?? '').toString(),
+                                      'description': (m['description'] ?? '').toString(),
+                                      'created_on': (m['created_on'] ?? '').toString(),
+                                      'status': _displayStatus((m['status'] ?? '').toString()),
+                                    };
+                                  }).toList();
+
+                                  if (rows.isEmpty) {
+                                    return Column(
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                                      children: [
+                                        SizedBox(
+                                          height: 76,
+                                          child: ScrollConfiguration(
+                                            behavior: ScrollConfiguration.of(context).copyWith(
+                                              dragDevices: {
+                                                PointerDeviceKind.mouse,
+                                                PointerDeviceKind.touch,
+                                                PointerDeviceKind.trackpad,
+                                              },
                                             ),
-                                            child: _EventPosterHistoryTable(),
+                                            child: Scrollbar(
+                                              controller: _hScroll,
+                                              thumbVisibility: true,
+                                              notificationPredicate: (n) => n.metrics.axis == Axis.horizontal,
+                                              child: GestureDetector(
+                                                behavior: HitTestBehavior.opaque,
+                                                onHorizontalDragUpdate: (details) {
+                                                  if (!_hScroll.hasClients) return;
+                                                  final next = (_hScroll.offset - details.delta.dx).clamp(
+                                                    _hScroll.position.minScrollExtent,
+                                                    _hScroll.position.maxScrollExtent,
+                                                  );
+                                                  _hScroll.jumpTo(next.toDouble());
+                                                },
+                                                child: SingleChildScrollView(
+                                                  controller: _hScroll,
+                                                  scrollDirection: Axis.horizontal,
+                                                  primary: false,
+                                                  physics: const ClampingScrollPhysics(),
+                                                  child: ConstrainedBox(
+                                                    constraints: const BoxConstraints(minWidth: 2000),
+                                                    child: _EventPosterHistoryTable(
+                                                      rows: const [],
+                                                      onOpenDetails: (_) {},
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        const Expanded(
+                                          child: EmptyState(
+                                            title: 'Nothing to see here',
+                                            subtitle:
+                                                'No approved or rejected event poster applications yet. Pending items stay on Verify Event Posters.',
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  }
+
+                                  return ScrollConfiguration(
+                                    behavior: ScrollConfiguration.of(context).copyWith(
+                                      dragDevices: {
+                                        PointerDeviceKind.mouse,
+                                        PointerDeviceKind.touch,
+                                        PointerDeviceKind.trackpad,
+                                      },
+                                    ),
+                                    child: Scrollbar(
+                                      controller: _vScroll,
+                                      thumbVisibility: true,
+                                      child: SingleChildScrollView(
+                                        controller: _vScroll,
+                                        primary: false,
+                                        child: Scrollbar(
+                                          controller: _hScroll,
+                                          thumbVisibility: true,
+                                          notificationPredicate: (n) => n.metrics.axis == Axis.horizontal,
+                                          child: GestureDetector(
+                                            behavior: HitTestBehavior.opaque,
+                                            onHorizontalDragUpdate: (details) {
+                                              if (!_hScroll.hasClients) return;
+                                              final next = (_hScroll.offset - details.delta.dx).clamp(
+                                                _hScroll.position.minScrollExtent,
+                                                _hScroll.position.maxScrollExtent,
+                                              );
+                                              _hScroll.jumpTo(next.toDouble());
+                                            },
+                                            child: SingleChildScrollView(
+                                              controller: _hScroll,
+                                              scrollDirection: Axis.horizontal,
+                                              primary: false,
+                                              physics: const ClampingScrollPhysics(),
+                                              child: ConstrainedBox(
+                                                constraints: const BoxConstraints(minWidth: 2000),
+                                                child: _EventPosterHistoryTable(
+                                                  rows: rows,
+                                                  onOpenDetails: (row) => _openDetails(context, row),
+                                                ),
+                                              ),
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -392,124 +539,61 @@ class _MainArea extends StatelessWidget {
 }
 
 class _EventPosterHistoryTable extends StatelessWidget {
+  const _EventPosterHistoryTable({required this.rows, required this.onOpenDetails});
+
+  final List<Map<String, String>> rows;
+  final ValueChanged<Map<String, String>> onOpenDetails;
+
   @override
   Widget build(BuildContext context) {
-    final List<Map<String, dynamic>> eventPosters = [
-      {
-        'id': 'ID-06',
-        'name': 'Suntec',
-        'email': 'suntec@suntec.com',
-        'organization': 'Suntec Singapore',
-        'createdOn': '07 July',
-        'status': 'Approved',
-        'statusColor': const Color(0xFF10B981),
-        'dateApprovedRejected': '11 July',
-        'approver': 'Jason Castro',
-      },
-      {
-        'id': 'ID-09',
-        'name': 'Takashimaya',
-        'email': 'taka@gmail.com',
-        'organization': 'Takashimaya',
-        'createdOn': '06 July',
-        'status': 'Approved',
-        'statusColor': const Color(0xFF10B981),
-        'dateApprovedRejected': '11 July',
-        'approver': 'Jason Castro',
-      },
-      {
-        'id': 'ID-14',
-        'name': 'Rachel',
-        'email': 'rachel@outlook.com',
-        'organization': 'Small Business',
-        'createdOn': '05 July',
-        'status': 'Rejected',
-        'statusColor': const Color(0xFFEF4444),
-        'dateApprovedRejected': '8 July',
-        'approver': 'Jason Castro',
-      },
-      {
-        'id': 'ID-25',
-        'name': 'Tiffany Wong',
-        'email': 'Tif@email.com',
-        'organization': 'Ticketmaster',
-        'createdOn': '13 June',
-        'status': 'Rejected',
-        'statusColor': const Color(0xFFEF4444),
-        'dateApprovedRejected': '16 June',
-        'approver': 'Melody',
-      },
-      {
-        'id': 'ID-26',
-        'name': 'Raj',
-        'email': 'heyme@outlook.com',
-        'organization': 'Mcdonalds',
-        'createdOn': '16 May',
-        'status': 'Approved',
-        'statusColor': const Color(0xFF10B981),
-        'dateApprovedRejected': '20 May',
-        'approver': 'Melody',
-      },
-    ];
-
     return Table(
-      border: TableBorder.all(color: const Color(0xFFE5E7EB)),
+      border: const TableBorder(
+        horizontalInside: BorderSide(color: Color(0xFFE5E7EB)),
+        bottom: BorderSide(color: Color(0xFFE5E7EB)),
+      ),
       columnWidths: const {
-        0: FixedColumnWidth(80),
-        1: FixedColumnWidth(120),
-        2: FixedColumnWidth(200),
-        3: FixedColumnWidth(150),
-        4: FixedColumnWidth(100),
-        5: FixedColumnWidth(80),
-        6: FixedColumnWidth(120),
-        7: FixedColumnWidth(150),
-        8: FixedColumnWidth(120),
-        9: FixedColumnWidth(80),
+        0: FixedColumnWidth(170), // Application ID
+        1: FixedColumnWidth(220), // Name
+        2: FixedColumnWidth(280), // Email
+        3: FixedColumnWidth(240), // Organization
+        4: FixedColumnWidth(240), // Website
+        5: FixedColumnWidth(320), // Description
+        6: FixedColumnWidth(170), // Created On
+        7: FixedColumnWidth(160), // Status
       },
       children: [
-        // Table header
         TableRow(
-          decoration: const BoxDecoration(
-            color: Color(0xFFF9FAFB),
-            border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
-          ),
-          children: [
-            _TableHeaderCell('User ID'),
+          decoration: const BoxDecoration(color: Color(0xFFF9FAFB)),
+          children: const [
+            _TableHeaderCell('Application ID'),
             _TableHeaderCell('Name'),
             _TableHeaderCell('Email'),
             _TableHeaderCell('Organization'),
+            _TableHeaderCell('Website'),
+            _TableHeaderCell('Description'),
             _TableHeaderCell('Created On'),
-            _TableHeaderCell('Details'),
-            _TableHeaderCell('Approved/Rejected'),
-            _TableHeaderCell('Date Approved/Rejected'),
-            _TableHeaderCell('Approver'),
-            _TableHeaderCell('Actions'),
+            _TableHeaderCell('Status'),
           ],
         ),
-        // Table rows
-        ...eventPosters.map((poster) => TableRow(
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
+        ...rows.map(
+          (r) => TableRow(
+            decoration: const BoxDecoration(),
+            children: [
+              _TableCell(r['id'] ?? '', onTap: () => onOpenDetails(r)),
+              _TableCell(r['name'] ?? '', onTap: () => onOpenDetails(r)),
+              _TableCell(r['email'] ?? '', isLink: true, onTap: () => onOpenDetails(r)),
+              _TableCell(r['organization'] ?? '', onTap: () => onOpenDetails(r)),
+              _TableCell(r['website'] ?? '', isLink: true, onTap: () => onOpenDetails(r)),
+              _TableCell(r['description'] ?? '', onTap: () => onOpenDetails(r)),
+              _TableCell(r['created_on'] ?? '', onTap: () => onOpenDetails(r)),
+              _TableCell(
+                r['status'] ?? '',
+                isStatus: true,
+                onTap: () => onOpenDetails(r),
+              ),
+            ],
           ),
-          children: [
-            _TableCell(poster['id']),
-            _TableCell(poster['name']),
-            _TableCell(
-              poster['email'],
-              isLink: true,
-            ),
-            _TableCell(poster['organization']),
-            _TableCell(poster['createdOn']),
-            _TableCell(
-              'Links',
-              isLink: true,
-            ),
-            _TableCell('', isStatus: true, status: poster['status'], statusColor: poster['statusColor']),
-            _TableCell(poster['dateApprovedRejected']),
-            _TableCell(poster['approver']),
-            _TableCell('', isActions: true),
-          ],
-        )),
+        ),
       ],
     );
   }
@@ -517,29 +601,30 @@ class _EventPosterHistoryTable extends StatelessWidget {
 
 class _TableHeaderCell extends StatelessWidget {
   final String text;
-  
+
   const _TableHeaderCell(this.text);
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            text,
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 14,
-              color: Color(0xFF374151),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: EventPosterHistoryPage._tableFontSize,
+                color: Color(0xFF374151),
+              ),
+              maxLines: 2,
+              softWrap: true,
             ),
           ),
           const SizedBox(width: 4),
-          const Icon(
-            Icons.expand_more,
-            size: 16,
-            color: Color(0xFF9CA3AF),
-          ),
+          const Icon(Icons.keyboard_arrow_down, size: 16, color: Color(0xFF9CA3AF)),
         ],
       ),
     );
@@ -547,125 +632,58 @@ class _TableHeaderCell extends StatelessWidget {
 }
 
 class _TableCell extends StatelessWidget {
-  final String text;
-  final bool isLink;
-  final bool isStatus;
-  final bool isActions;
-  final String? status;
-  final Color? statusColor;
-  
   const _TableCell(
     this.text, {
     this.isLink = false,
     this.isStatus = false,
-    this.isActions = false,
-    this.status,
-    this.statusColor,
+    this.onTap,
   });
+
+  final String text;
+  final bool isLink;
+  final bool isStatus;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    if (isStatus) {
-      return Padding(
-        padding: const EdgeInsets.all(8),
-        child: Center(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: statusColor,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Text(
-              status ?? '',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
+    final Widget content;
+    if (isLink) {
+      content = Text(
+        text,
+        style: const TextStyle(
+          color: Color(0xFF2563EB),
+          fontSize: EventPosterHistoryPage._tableFontSize,
+          decoration: TextDecoration.underline,
         ),
+        overflow: TextOverflow.ellipsis,
+      );
+    } else if (isStatus) {
+      content = Text(
+        text,
+        style: TextStyle(
+          fontSize: EventPosterHistoryPage._tableFontSize,
+          color: EventPosterHistoryPage.statusColorForDisplay(text),
+          fontWeight: FontWeight.w600,
+        ),
+        overflow: TextOverflow.ellipsis,
+      );
+    } else {
+      content = Text(
+        text,
+        style: const TextStyle(
+          fontSize: EventPosterHistoryPage._tableFontSize,
+          color: Color(0xFF374151),
+        ),
+        overflow: TextOverflow.ellipsis,
       );
     }
 
-    if (isActions) {
-      return Padding(
-        padding: const EdgeInsets.all(8),
-        child: Center(
-          child: IconButton(
-            onPressed: () {
-              // Handle edit action
-              _showEditDialog(context);
-            },
-            icon: const Icon(
-              Icons.edit,
-              color: EventPosterHistoryPage._brandRed,
-              size: 18,
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.all(12),
-      child: isLink
-          ? GestureDetector(
-              onTap: () {
-                // Handle link tap
-              },
-              child: const Text(
-                'Links',
-                style: TextStyle(
-                  color: Colors.blue,
-                  fontSize: 14,
-                  decoration: TextDecoration.underline,
-                ),
-              ),
-            )
-          : Text(
-              text,
-              style: const TextStyle(
-                fontSize: 14,
-                color: Color(0xFF374151),
-              ),
-            ),
-    );
-  }
-
-  void _showEditDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('Edit Event Poster'),
-          content: const Text('Edit functionality will be implemented here.'),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Edit functionality coming soon'),
-                    backgroundColor: EventPosterHistoryPage._brandRed,
-                  ),
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: EventPosterHistoryPage._brandRed,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Save'),
-            ),
-          ],
-        );
-      },
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: content,
+      ),
     );
   }
 }

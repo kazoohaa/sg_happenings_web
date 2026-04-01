@@ -1,10 +1,27 @@
-from fastapi import APIRouter, Depends
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import EventPosterApplication, User
+from app.schemas import EventPosterStatusUpdate
 
 router = APIRouter(prefix="/event-posters", tags=["event-posters"])
+
+_ROLE_EVENT_POSTER = "Event Poster"
+_ROLE_USER = "User"
+_ROLE_ADMIN = "Admin"
+
+
+def _apply_user_role_for_poster_decision(user: User, decision: str) -> None:
+    """On approve → Event Poster; on reject → User. Admins are unchanged."""
+    if user.role == _ROLE_ADMIN:
+        return
+    if decision == "approved":
+        user.role = _ROLE_EVENT_POSTER
+    else:
+        user.role = _ROLE_USER
 
 
 @router.get("")
@@ -32,6 +49,8 @@ def list_event_posters(db: Session = Depends(get_db)):
                 "name": user.name,
                 "email": user.email,
                 "organization": app_row.organization,
+                "website": app_row.website,
+                "description": app_row.description,
                 "created_on": created_on,
                 "status": status,
             }
@@ -39,4 +58,73 @@ def list_event_posters(db: Session = Depends(get_db)):
     return {
         "event_posters": out,
         "pending_count": pending_count,
+    }
+
+
+def _serialize_application(app_row: EventPosterApplication, user: User) -> dict:
+    status = (app_row.status or "").lower()
+    created_on = app_row.created_on.strftime("%d %B") if app_row.created_on else None
+    return {
+        "id": app_row.eventPosterApplicationID,
+        "user_id": app_row.userID,
+        "name": user.name,
+        "email": user.email,
+        "organization": app_row.organization,
+        "website": app_row.website,
+        "description": app_row.description,
+        "created_on": created_on,
+        "status": status,
+        "user_role": user.role,
+    }
+
+
+@router.patch("/{application_id}")
+def update_event_poster_status(
+    application_id: str,
+    req: EventPosterStatusUpdate,
+    db: Session = Depends(get_db),
+):
+    """
+    Approve or reject a pending application.
+    - Approved: applicant's role becomes Event Poster (unless Admin).
+    - Rejected: applicant's role stays User (unless Admin).
+    """
+    app_row = (
+        db.query(EventPosterApplication)
+        .filter(EventPosterApplication.eventPosterApplicationID == application_id)
+        .first()
+    )
+    if not app_row:
+        raise HTTPException(status_code=404, detail="Application not found")
+
+    current = (app_row.status or "").lower().strip()
+    if current != "pending":
+        raise HTTPException(
+            status_code=400,
+            detail="Only pending applications can be approved or rejected",
+        )
+
+    decision = (req.status or "").lower().strip()
+    if decision not in ("approved", "rejected"):
+        raise HTTPException(status_code=400, detail="status must be 'approved' or 'rejected'")
+
+    applicant = db.query(User).filter(User.userID == app_row.userID).first()
+    if not applicant:
+        raise HTTPException(status_code=404, detail="Applicant user not found")
+
+    app_row.status = "Approved" if decision == "approved" else "Rejected"
+    app_row.reviewed_on = datetime.utcnow()
+    if req.reviewed_by and req.reviewed_by.strip():
+        app_row.reviewed_by = req.reviewed_by.strip()
+    else:
+        app_row.reviewed_by = None
+
+    _apply_user_role_for_poster_decision(applicant, decision)
+
+    db.commit()
+    db.refresh(app_row)
+    db.refresh(applicant)
+
+    return {
+        "event_poster": _serialize_application(app_row, applicant),
     }

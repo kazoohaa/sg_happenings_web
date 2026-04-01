@@ -76,3 +76,10 @@ class EventReplace(BaseModel):
 
 class EventStatusUpdate(BaseModel):
     status: str
+
+
+class EventPosterStatusUpdate(BaseModel):
+    """Approve or reject an event poster application (admin)."""
+
+    status: str  # "approved" | "rejected"
+    reviewed_by: str | None = None  # optional admin user id
