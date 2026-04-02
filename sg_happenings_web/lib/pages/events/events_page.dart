@@ -70,6 +70,179 @@ class _EventsListMainAreaState extends State<_EventsListMainArea> {
     });
   }
 
+  bool _looksLikeHttpUrl(String s) {
+    final t = s.trim();
+    return t.startsWith('http://') || t.startsWith('https://');
+  }
+
+  /// Avoids "Event ID-EV-01" when [rawId] already starts with `EV-` or `ID-`.
+  String _eventDialogTitle(String? rawId) {
+    final t = (rawId ?? '').trim();
+    if (t.isEmpty) return 'Event ID —';
+    var suffix = t;
+    final lower = t.toLowerCase();
+    if (lower.startsWith('id-')) {
+      suffix = t.substring(3);
+    } else if (lower.startsWith('ev-')) {
+      suffix = t.substring(3);
+    }
+    return 'Event ID-${suffix.toLowerCase()}';
+  }
+
+  void _openEventDetails(BuildContext context, Map<String, dynamic> row) {
+    const dialogBg = Color(0xFFF1F0F6);
+    const dialogBorder = Color(0xFFC9C4D8);
+    const titleStyle = TextStyle(
+      fontSize: 22,
+      fontWeight: FontWeight.w700,
+      color: Color(0xFF374151),
+      height: 1.25,
+    );
+    const labelStyle = TextStyle(
+      fontSize: 13,
+      fontWeight: FontWeight.w700,
+      color: Color(0xFF4B5563),
+      letterSpacing: 0.2,
+    );
+    const valueStyle = TextStyle(
+      fontSize: 15,
+      color: Color(0xFF1F2937),
+      height: 1.5,
+    );
+    const linkStyle = TextStyle(
+      fontSize: 15,
+      color: Color(0xFF2563EB),
+      decoration: TextDecoration.underline,
+      height: 1.5,
+    );
+    const descriptionStyle = TextStyle(
+      fontSize: 15,
+      color: Color(0xFF1F2937),
+      height: 1.55,
+    );
+    const closePurple = Color(0xFF7C3AED);
+
+    String s(String key) => (row[key] ?? '').toString();
+
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black38,
+      builder: (dialogContext) {
+        Widget field(String label, String value, {bool isLink = false, bool isDescription = false}) {
+          final v = value.trim().isEmpty ? '—' : value.trim();
+          final TextStyle effectiveValueStyle =
+              isDescription ? descriptionStyle : (isLink ? linkStyle : valueStyle);
+
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: labelStyle),
+                const SizedBox(height: 8),
+                SelectableText(
+                  v,
+                  style: effectiveValueStyle,
+                ),
+              ],
+            ),
+          );
+        }
+
+        final startT = _EventsTable._formatDateTime(s('start_time'));
+        final endT = _EventsTable._formatDateTime(s('end_time'));
+        final createdT = _EventsTable._formatDateTime(s('created_at'));
+        final updatedT = _EventsTable._formatDateTime(s('updated_at'));
+
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: 720,
+              maxHeight: MediaQuery.of(dialogContext).size.height * 0.88,
+            ),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.08),
+                    blurRadius: 24,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: dialogBg,
+                    border: Border.all(color: dialogBorder, width: 1),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(28, 28, 28, 8),
+                        child: Text(_eventDialogTitle(s('event_id')), style: titleStyle),
+                      ),
+                      Expanded(
+                        child: Scrollbar(
+                          thumbVisibility: true,
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.fromLTRB(28, 8, 28, 8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                field('Title', s('title')),
+                                field('Description', s('description'), isDescription: true),
+                                field('Poster Name', s('event_poster_name')),
+                                field('Category', s('category_name')),
+                                field(
+                                  'Location',
+                                  s('location'),
+                                  isLink: _looksLikeHttpUrl(s('location')),
+                                ),
+                                field('Start Time', startT),
+                                field('End Time', endT),
+                                field('Capacity', s('capacity')),
+                                field('Status', s('status')),
+                                field('Created At', createdT),
+                                field('Updated At', updatedT),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                          child: TextButton(
+                            onPressed: () => Navigator.of(dialogContext).pop(),
+                            style: TextButton.styleFrom(
+                              foregroundColor: closePurple,
+                              textStyle: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            child: const Text('Close'),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _deleteEvent(BuildContext context, String eventId) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -427,11 +600,12 @@ class _EventsListMainAreaState extends State<_EventsListMainArea> {
                                                   primary: false,
                                                   physics: const ClampingScrollPhysics(),
                                                   child: ConstrainedBox(
-                                                    constraints: const BoxConstraints(minWidth: 1850),
+                                                    constraints: const BoxConstraints(minWidth: 2200),
                                                     child: _EventsTable(
                                                       rows: const [],
                                                       onEdit: (_) async {},
                                                       onDelete: (_) async {},
+                                                      onOpenDetails: (_) {},
                                                     ),
                                                   ),
                                                 ),
@@ -499,7 +673,7 @@ class _EventsListMainAreaState extends State<_EventsListMainArea> {
                                               primary: false,
                                               physics: const ClampingScrollPhysics(),
                                           child: ConstrainedBox(
-                                            constraints: const BoxConstraints(minWidth: 1850),
+                                            constraints: const BoxConstraints(minWidth: 2200),
                                                 child: _EventsTable(
                                                   rows: rows,
                                                   onEdit: (row) async {
@@ -511,6 +685,7 @@ class _EventsListMainAreaState extends State<_EventsListMainArea> {
                                                     if (saved == true) _reloadEvents();
                                                   },
                                                   onDelete: (eventId) => _deleteEvent(context, eventId),
+                                                  onOpenDetails: (row) => _openEventDetails(context, row),
                                                 ),
                                               ),
                                             ),
@@ -601,10 +776,12 @@ class _EventsTable extends StatelessWidget {
     required this.rows,
     required this.onEdit,
     required this.onDelete,
+    required this.onOpenDetails,
   });
   final List<Map<String, dynamic>> rows;
   final Future<void> Function(Map<String, dynamic> row) onEdit;
   final Future<void> Function(String eventId) onDelete;
+  final void Function(Map<String, dynamic> row) onOpenDetails;
 
   static String _formatDateTime(String iso) {
     if (iso.isEmpty) return '—';
@@ -632,15 +809,16 @@ class _EventsTable extends StatelessWidget {
       columnWidths: const {
         0: FixedColumnWidth(110),
         1: FixedColumnWidth(260), // Title
-        2: FixedColumnWidth(180), // Poster Name
-        3: FixedColumnWidth(180), // Category Name
-        4: FixedColumnWidth(260), // Location
-        5: FixedColumnWidth(220), // Start Time
-        6: FixedColumnWidth(220), // End Time
-        7: FixedColumnWidth(120), // Capacity
-        8: FixedColumnWidth(130), // Status
-        9: FixedColumnWidth(190), // Created At
-        10: FixedColumnWidth(140), // Actions
+        2: FixedColumnWidth(340), // Description
+        3: FixedColumnWidth(180), // Poster Name
+        4: FixedColumnWidth(180), // Category Name
+        5: FixedColumnWidth(260), // Location
+        6: FixedColumnWidth(220), // Start Time
+        7: FixedColumnWidth(220), // End Time
+        8: FixedColumnWidth(120), // Capacity
+        9: FixedColumnWidth(130), // Status
+        10: FixedColumnWidth(190), // Created At
+        11: FixedColumnWidth(140), // Actions
       },
       children: [
         TableRow(
@@ -650,6 +828,7 @@ class _EventsTable extends StatelessWidget {
           children: const [
             _HeaderCell('Event ID'),
             _HeaderCell('Title'),
+            _HeaderCell('Description'),
             _HeaderCell('Poster Name'),
             _HeaderCell('Category Name'),
             _HeaderCell('Location'),
@@ -664,16 +843,17 @@ class _EventsTable extends StatelessWidget {
         ...rows.map((r) => TableRow(
           decoration: const BoxDecoration(),
           children: [
-            _Cell(r['event_id']?.toString() ?? ''),
-            _Cell(r['title']?.toString() ?? ''),
-            _Cell(r['event_poster_name']?.toString() ?? ''),
-            _Cell(r['category_name']?.toString() ?? ''),
-            _Cell(r['location']?.toString() ?? ''),
-            _Cell(_formatDateTime((r['start_time'] ?? '').toString())),
-            _Cell(_formatDateTime((r['end_time'] ?? '').toString())),
-            _Cell(r['capacity']?.toString() ?? ''),
-            _Cell((r['status'] ?? '').toString()),
-            _Cell(_formatDateTime((r['created_at'] ?? '').toString())),
+            _Cell(r['event_id']?.toString() ?? '', onTap: () => onOpenDetails(r)),
+            _Cell(r['title']?.toString() ?? '', onTap: () => onOpenDetails(r)),
+            _Cell(r['description']?.toString() ?? '', onTap: () => onOpenDetails(r)),
+            _Cell(r['event_poster_name']?.toString() ?? '', onTap: () => onOpenDetails(r)),
+            _Cell(r['category_name']?.toString() ?? '', onTap: () => onOpenDetails(r)),
+            _Cell(r['location']?.toString() ?? '', onTap: () => onOpenDetails(r)),
+            _Cell(_formatDateTime((r['start_time'] ?? '').toString()), onTap: () => onOpenDetails(r)),
+            _Cell(_formatDateTime((r['end_time'] ?? '').toString()), onTap: () => onOpenDetails(r)),
+            _Cell(r['capacity']?.toString() ?? '', onTap: () => onOpenDetails(r)),
+            _Cell((r['status'] ?? '').toString(), onTap: () => onOpenDetails(r)),
+            _Cell(_formatDateTime((r['created_at'] ?? '').toString()), onTap: () => onOpenDetails(r)),
             _EventActionsCell(
               eventId: (r['event_id'] ?? '').toString(),
               onEdit: () => onEdit(r),
@@ -752,16 +932,25 @@ class _HeaderCell extends StatelessWidget {
 }
 
 class _Cell extends StatelessWidget {
-  const _Cell(this.text);
+  const _Cell(this.text, {this.onTap});
+
   final String text;
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-      child: Text(
-        text,
-        style: const TextStyle(fontSize: EventsPage._tableFontSize, color: Color(0xFF374151)),
-        overflow: TextOverflow.ellipsis,
+    final display = text.isEmpty ? '—' : text;
+    final content = Text(
+      display,
+      style: const TextStyle(fontSize: EventsPage._tableFontSize, color: Color(0xFF374151)),
+      overflow: TextOverflow.ellipsis,
+    );
+
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        child: content,
       ),
     );
   }

@@ -5,6 +5,7 @@ import '../../components/app_sidebar.dart';
 import '../../components/app_top_bar.dart';
 import '../../components/empty_state.dart';
 import '../../core/router/routes.dart';
+import '../../services/api_service.dart';
 
 class EventsVerificationPage extends StatelessWidget {
   const EventsVerificationPage({super.key});
@@ -44,6 +45,7 @@ class _MainArea extends StatefulWidget {
 }
 
 class _MainAreaState extends State<_MainArea> {
+  late Future<Map<String, dynamic>> _appsFuture;
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _vScroll = ScrollController();
   final ScrollController _hScroll = ScrollController();
@@ -51,6 +53,183 @@ class _MainAreaState extends State<_MainArea> {
   @override
   void initState() {
     super.initState();
+    _appsFuture = ApiService.get('event-applications?reviewed_status=pending');
+  }
+
+  String _capitalizeFirst(String s) {
+    final t = s.trim();
+    if (t.isEmpty) return '';
+    final lower = t.toLowerCase();
+    return lower[0].toUpperCase() + lower.substring(1);
+  }
+
+  bool _looksLikeHttpUrl(String s) {
+    final t = s.trim();
+    return t.startsWith('http://') || t.startsWith('https://');
+  }
+
+  /// Avoids "Application ID-ID-01" when [rawId] already starts with `ID-`.
+  String _applicationDialogTitle(String? rawId) {
+    final t = (rawId ?? '').trim();
+    if (t.isEmpty) return 'Application ID —';
+    var suffix = t;
+    final lower = t.toLowerCase();
+    if (lower.startsWith('id-')) {
+      suffix = t.substring(3);
+    }
+    return 'Application ID-${suffix.toLowerCase()}';
+  }
+
+  void _openDetails(BuildContext context, Map<String, String> row) {
+    const dialogBg = Color(0xFFF1F0F6);
+    const dialogBorder = Color(0xFFC9C4D8);
+    const titleStyle = TextStyle(
+      fontSize: 22,
+      fontWeight: FontWeight.w700,
+      color: Color(0xFF374151),
+      height: 1.25,
+    );
+    const labelStyle = TextStyle(
+      fontSize: 13,
+      fontWeight: FontWeight.w700,
+      color: Color(0xFF4B5563),
+      letterSpacing: 0.2,
+    );
+    const valueStyle = TextStyle(
+      fontSize: 15,
+      color: Color(0xFF1F2937),
+      height: 1.5,
+    );
+    const linkStyle = TextStyle(
+      fontSize: 15,
+      color: Color(0xFF2563EB),
+      decoration: TextDecoration.underline,
+      height: 1.5,
+    );
+    const descriptionStyle = TextStyle(
+      fontSize: 15,
+      color: Color(0xFF1F2937),
+      height: 1.55,
+    );
+    const closePurple = Color(0xFF7C3AED);
+
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black38,
+      builder: (dialogContext) {
+        Widget field(String label, String value, {bool isLink = false, bool isDescription = false}) {
+          final v = value.trim().isEmpty ? '—' : value.trim();
+          final TextStyle effectiveValueStyle =
+              isDescription ? descriptionStyle : (isLink ? linkStyle : valueStyle);
+
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: labelStyle),
+                const SizedBox(height: 8),
+                SelectableText(
+                  v,
+                  style: effectiveValueStyle,
+                ),
+              ],
+            ),
+          );
+        }
+
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: 720,
+              maxHeight: MediaQuery.of(dialogContext).size.height * 0.88,
+            ),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.08),
+                    blurRadius: 24,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: dialogBg,
+                    border: Border.all(color: dialogBorder, width: 1),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(28, 28, 28, 8),
+                        child: Text(_applicationDialogTitle(row['id']), style: titleStyle),
+                      ),
+                      Expanded(
+                        child: Scrollbar(
+                          thumbVisibility: true,
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.fromLTRB(28, 8, 28, 8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                field('Event Poster', row['event_poster_name'] ?? ''),
+                                field('Category', row['category_name'] ?? ''),
+                                field('Title', row['title'] ?? ''),
+                                field('Description', row['description'] ?? '', isDescription: true),
+                                field(
+                                  'Location',
+                                  row['location'] ?? '',
+                                  isLink: _looksLikeHttpUrl(row['location'] ?? ''),
+                                ),
+                                field(
+                                  'Start DateTime',
+                                  _formatEventApplicationDateTime(row['start_datetime'] ?? ''),
+                                ),
+                                field(
+                                  'End DateTime',
+                                  _formatEventApplicationDateTime(row['end_datetime'] ?? ''),
+                                ),
+                                field('Capacity', row['capacity'] ?? ''),
+                                field('Reviewed Status', row['reviewed_status'] ?? ''),
+                                field('Created On', row['created_on'] ?? ''),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                          child: TextButton(
+                            onPressed: () => Navigator.of(dialogContext).pop(),
+                            style: TextButton.styleFrom(
+                              foregroundColor: closePurple,
+                              textStyle: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            child: const Text('Close'),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -96,8 +275,9 @@ class _MainAreaState extends State<_MainArea> {
               ],
             ),
             const SizedBox(height: 24),
-            Container(
-              decoration: BoxDecoration(
+            Expanded(
+              child: Container(
+                decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
@@ -107,8 +287,8 @@ class _MainAreaState extends State<_MainArea> {
                     offset: const Offset(0, 6),
                   ),
                 ],
-              ),
-              child: Padding(
+                ),
+                child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -218,7 +398,7 @@ class _MainAreaState extends State<_MainArea> {
                         SizedBox(
                           height: 52,
                           child: ElevatedButton(
-                            onPressed: () {},
+                            onPressed: () => setState(() {}),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: EventsVerificationPage._brandRed,
                               foregroundColor: Colors.white,
@@ -236,100 +416,325 @@ class _MainAreaState extends State<_MainArea> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    ScrollConfiguration(
-                      behavior: ScrollConfiguration.of(context).copyWith(
-                        dragDevices: {
-                          PointerDeviceKind.mouse,
-                          PointerDeviceKind.touch,
-                          PointerDeviceKind.trackpad,
-                        },
-                      ),
-                      child: Scrollbar(
-                        controller: _vScroll,
-                        thumbVisibility: true,
-                        child: SingleChildScrollView(
-                          controller: _vScroll,
-                          primary: false,
-                          child: Scrollbar(
-                            controller: _hScroll,
-                            thumbVisibility: true,
-                            notificationPredicate: (n) => n.metrics.axis == Axis.horizontal,
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onHorizontalDragUpdate: (details) {
-                                if (!_hScroll.hasClients) return;
-                                final next = (_hScroll.offset - details.delta.dx).clamp(
-                                  _hScroll.position.minScrollExtent,
-                                  _hScroll.position.maxScrollExtent,
-                                );
-                                _hScroll.jumpTo(next.toDouble());
+                    Expanded(
+                      child: FutureBuilder<Map<String, dynamic>>(
+                        future: _appsFuture,
+                        builder: (context, snapshot) {
+                          if (snapshot.connectionState == ConnectionState.waiting) {
+                            return const Center(
+                              child: CircularProgressIndicator(color: EventsVerificationPage._brandRed),
+                            );
+                          }
+                          if (snapshot.hasError) {
+                            return Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Text(
+                                  snapshot.error.toString().replaceFirst('Exception: ', ''),
+                                  style: const TextStyle(color: Color(0xFF6B7280)),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            );
+                          }
+                          final data = snapshot.data ?? {};
+                          final raw = (data['event_applications'] as List?) ?? [];
+                          final list = raw.map<Map<String, dynamic>>((e) => Map<String, dynamic>.from(e as Map)).toList();
+                          final q = _searchController.text.trim().toLowerCase();
+                          final filtered = q.isEmpty
+                              ? list
+                              : list.where((m) {
+                                  final hay = [
+                                    m['id'],
+                                    m['event_poster_name'],
+                                    m['category_name'],
+                                    m['title'],
+                                    m['description'],
+                                    m['location'],
+                                  ].join(' ').toLowerCase();
+                                  return hay.contains(q);
+                                }).toList();
+
+                          final rows = filtered.map<Map<String, String>>((m) {
+                            return {
+                              'id': (m['id'] ?? '').toString(),
+                              'event_poster_name': (m['event_poster_name'] ?? '').toString(),
+                              'category_name': (m['category_name'] ?? '').toString(),
+                              'title': (m['title'] ?? '').toString(),
+                              'description': (m['description'] ?? '').toString(),
+                              'location': (m['location'] ?? '').toString(),
+                              'start_datetime': (m['start_datetime'] ?? '').toString(),
+                              'end_datetime': (m['end_datetime'] ?? '').toString(),
+                              'capacity': (m['capacity'] ?? '').toString(),
+                              'reviewed_status': _capitalizeFirst((m['reviewed_status'] ?? '').toString()),
+                              'created_on': (m['created_on'] ?? '').toString(),
+                            };
+                          }).toList();
+
+                          final table = ScrollConfiguration(
+                            behavior: ScrollConfiguration.of(context).copyWith(
+                              dragDevices: {
+                                PointerDeviceKind.mouse,
+                                PointerDeviceKind.touch,
+                                PointerDeviceKind.trackpad,
                               },
+                            ),
+                            child: Scrollbar(
+                              controller: _vScroll,
+                              thumbVisibility: true,
                               child: SingleChildScrollView(
-                                controller: _hScroll,
-                                scrollDirection: Axis.horizontal,
+                                controller: _vScroll,
                                 primary: false,
-                                physics: const ClampingScrollPhysics(),
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(minWidth: 1700),
-                                  child: Table(
-                                    border: const TableBorder(
-                                      horizontalInside: BorderSide(color: Color(0xFFE5E7EB)),
-                                      bottom: BorderSide(color: Color(0xFFE5E7EB)),
-                                    ),
-                                    columnWidths: const {
-                                      0: FixedColumnWidth(180), // Event application ID
-                                      1: FixedColumnWidth(160), // Poster ID
-                                      2: FixedColumnWidth(160), // Category ID
-                                      3: FixedColumnWidth(320), // Title
-                                      4: FixedColumnWidth(260), // Location
-                                      5: FixedColumnWidth(220), // Start datetime
-                                      6: FixedColumnWidth(220), // End datetime
-                                      7: FixedColumnWidth(140), // Capacity
-                                      8: FixedColumnWidth(160), // Reviewed status
-                                      9: FixedColumnWidth(190), // Created on
-                                      10: FixedColumnWidth(190), // Reviewed on
-                                      11: FixedColumnWidth(180), // Approve/Reject
+                                child: Scrollbar(
+                                  controller: _hScroll,
+                                  thumbVisibility: true,
+                                  notificationPredicate: (n) => n.metrics.axis == Axis.horizontal,
+                                  child: GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onHorizontalDragUpdate: (details) {
+                                      if (!_hScroll.hasClients) return;
+                                      final next = (_hScroll.offset - details.delta.dx).clamp(
+                                        _hScroll.position.minScrollExtent,
+                                        _hScroll.position.maxScrollExtent,
+                                      );
+                                      _hScroll.jumpTo(next.toDouble());
                                     },
-                                    children: const [
-                                      TableRow(
-                                        decoration: BoxDecoration(color: Color(0xFFF9FAFB)),
-                                        children: [
-                                          _HeaderCell('Event Application ID'),
-                                          _HeaderCell('Event Poster ID'),
-                                          _HeaderCell('Category ID'),
-                                          _HeaderCell('Title'),
-                                          _HeaderCell('Location'),
-                                          _HeaderCell('Start DateTime'),
-                                          _HeaderCell('End DateTime'),
-                                          _HeaderCell('Capacity'),
-                                          _HeaderCell('Reviewed Status'),
-                                          _HeaderCell('Created On'),
-                                          _HeaderCell('Reviewed On'),
-                                          _HeaderCell('Approve/Reject'),
-                                        ],
+                                    child: SingleChildScrollView(
+                                      controller: _hScroll,
+                                      scrollDirection: Axis.horizontal,
+                                      primary: false,
+                                      physics: const ClampingScrollPhysics(),
+                                      child: ConstrainedBox(
+                                        constraints: const BoxConstraints(minWidth: 1860),
+                                        child: _EventsVerificationTable(
+                                          rows: rows,
+                                          onOpenDetails: (row) => _openDetails(context, row),
+                                        ),
                                       ),
-                                    ],
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                        ),
+                          );
+
+                          if (rows.isEmpty) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                SizedBox(
+                                  height: 76,
+                                  child: ScrollConfiguration(
+                                    behavior: ScrollConfiguration.of(context).copyWith(
+                                      dragDevices: {
+                                        PointerDeviceKind.mouse,
+                                        PointerDeviceKind.touch,
+                                        PointerDeviceKind.trackpad,
+                                      },
+                                    ),
+                                    child: Scrollbar(
+                                      controller: _hScroll,
+                                      thumbVisibility: true,
+                                      notificationPredicate: (n) => n.metrics.axis == Axis.horizontal,
+                                      child: GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onHorizontalDragUpdate: (details) {
+                                          if (!_hScroll.hasClients) return;
+                                          final next = (_hScroll.offset - details.delta.dx).clamp(
+                                            _hScroll.position.minScrollExtent,
+                                            _hScroll.position.maxScrollExtent,
+                                          );
+                                          _hScroll.jumpTo(next.toDouble());
+                                        },
+                                        child: SingleChildScrollView(
+                                          controller: _hScroll,
+                                          scrollDirection: Axis.horizontal,
+                                          primary: false,
+                                          physics: const ClampingScrollPhysics(),
+                                          child: ConstrainedBox(
+                                            constraints: const BoxConstraints(minWidth: 1860),
+                                            child: _EventsVerificationTable(
+                                              rows: const [],
+                                              onOpenDetails: (_) {},
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const Expanded(
+                                  child: EmptyState(
+                                    title: 'Nothing to see here',
+                                    subtitle: 'No pending event applications yet.',
+                                  ),
+                                ),
+                              ],
+                            );
+                          }
+
+                          return table;
+                        },
                       ),
-                    ),
-                    const SizedBox(height: 14),
-                    const EmptyState(
-                      title: 'Nothing to see here',
-                      subtitle: 'No pending event applications yet.',
                     ),
                   ],
                 ),
               ),
             ),
+            ),
           ],
         ),
       ),
     );
+  }
+}
+
+class _EventsVerificationTable extends StatelessWidget {
+  const _EventsVerificationTable({
+    required this.rows,
+    required this.onOpenDetails,
+  });
+
+  final List<Map<String, String>> rows;
+  final ValueChanged<Map<String, String>> onOpenDetails;
+
+  @override
+  Widget build(BuildContext context) {
+    return Table(
+      border: const TableBorder(
+        horizontalInside: BorderSide(color: Color(0xFFE5E7EB)),
+        bottom: BorderSide(color: Color(0xFFE5E7EB)),
+      ),
+      columnWidths: const {
+        0: FixedColumnWidth(180),
+        1: FixedColumnWidth(180),
+        2: FixedColumnWidth(160),
+        3: FixedColumnWidth(320),
+        4: FixedColumnWidth(360),
+        5: FixedColumnWidth(260),
+        6: FixedColumnWidth(220),
+        7: FixedColumnWidth(220),
+        8: FixedColumnWidth(140),
+        9: FixedColumnWidth(160),
+        10: FixedColumnWidth(190),
+        11: FixedColumnWidth(180),
+      },
+      children: [
+        TableRow(
+          decoration: const BoxDecoration(color: Color(0xFFF9FAFB)),
+          children: const [
+            _HeaderCell('Event Application ID'),
+            _HeaderCell('Event Poster'),
+            _HeaderCell('Category'),
+            _HeaderCell('Title'),
+            _HeaderCell('Description'),
+            _HeaderCell('Location'),
+            _HeaderCell('Start DateTime'),
+            _HeaderCell('End DateTime'),
+            _HeaderCell('Capacity'),
+            _HeaderCell('Reviewed Status'),
+            _HeaderCell('Created On'),
+            _HeaderCell('Approve/Reject'),
+          ],
+        ),
+        ...rows.map(
+          (r) => TableRow(
+            decoration: const BoxDecoration(),
+            children: [
+              _TableCell(r['id'] ?? '', onTap: () => onOpenDetails(r)),
+              _TableCell(r['event_poster_name'] ?? '', onTap: () => onOpenDetails(r)),
+              _TableCell(r['category_name'] ?? '', onTap: () => onOpenDetails(r)),
+              _TableCell(r['title'] ?? '', onTap: () => onOpenDetails(r)),
+              _TableCell(r['description'] ?? '', onTap: () => onOpenDetails(r)),
+              _TableCell(r['location'] ?? '', onTap: () => onOpenDetails(r)),
+              _TableCell(
+                _formatEventApplicationDateTime(r['start_datetime'] ?? ''),
+                onTap: () => onOpenDetails(r),
+              ),
+              _TableCell(
+                _formatEventApplicationDateTime(r['end_datetime'] ?? ''),
+                onTap: () => onOpenDetails(r),
+              ),
+              _TableCell(r['capacity'] ?? '', onTap: () => onOpenDetails(r)),
+              _TableCell(r['reviewed_status'] ?? '', onTap: () => onOpenDetails(r)),
+              _TableCell(r['created_on'] ?? '', onTap: () => onOpenDetails(r)),
+              const _ActionsCell(),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TableCell extends StatelessWidget {
+  const _TableCell(this.text, {this.onTap});
+
+  final String text;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final display = text.isEmpty ? '—' : text;
+    final content = Text(
+      display,
+      style: const TextStyle(
+        fontSize: EventsVerificationPage._tableFontSize,
+        color: Color(0xFF374151),
+      ),
+      overflow: TextOverflow.ellipsis,
+    );
+
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: content,
+      ),
+    );
+  }
+}
+
+class _ActionsCell extends StatelessWidget {
+  const _ActionsCell();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          IconButton(
+            onPressed: null,
+            tooltip: 'Approve',
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            padding: EdgeInsets.zero,
+            icon: const Icon(Icons.check, color: Color(0xFF10B981), size: 20),
+          ),
+          IconButton(
+            onPressed: null,
+            tooltip: 'Reject',
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            padding: EdgeInsets.zero,
+            icon: const Icon(Icons.close, color: Color(0xFFEF4444), size: 20),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String _formatEventApplicationDateTime(String iso) {
+  if (iso.isEmpty) return '—';
+  try {
+    final d = DateTime.tryParse(iso);
+    if (d == null) return iso;
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final m = months[d.month - 1];
+    return '${d.day} $m ${d.year}, ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+  } catch (_) {
+    return iso;
   }
 }
 
