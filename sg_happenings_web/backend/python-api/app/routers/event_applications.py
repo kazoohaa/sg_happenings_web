@@ -1,15 +1,21 @@
 """Event applications (submitted events pending admin review)."""
 
+from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Category, EventApplication, User
+from app.models import Category, Event, EventApplication, User
+from app.schemas import EventApplicationReview
 
 router = APIRouter(prefix="/event-applications", tags=["event-applications"])
+
+
+def _next_event_id(db: Session) -> str:
+    return f"EVT-{db.query(Event).count() + 1:03d}"
 
 
 @router.get("")
@@ -74,10 +80,116 @@ def list_event_applications(
                 "reviewed_status": reviewed,
                 "created_on": created_on,
                 "reviewed_on": reviewed_on,
+                "reviewed_by": app_row.reviewed_by or "",
+                "admin_remarks": app_row.admin_remarks or "",
             }
         )
 
     return {
         "event_applications": out,
         "pending_count": int(pending_count or 0),
+    }
+
+
+@router.patch("/{application_id}/review")
+def review_event_application(
+    application_id: str,
+    req: EventApplicationReview,
+    db: Session = Depends(get_db),
+):
+    """
+    Approve or reject a pending event application.
+    **Approved:** creates an ``events`` row with status **Published** (same poster, category, times, etc.).
+    """
+    app_row = (
+        db.query(EventApplication)
+        .filter(EventApplication.eventApplicationID == application_id.strip())
+        .first()
+    )
+    if not app_row:
+        raise HTTPException(status_code=404, detail="Event application not found")
+
+    current = (app_row.reviewed_status or "").lower().strip()
+    if current != "pending":
+        raise HTTPException(status_code=400, detail="Application has already been reviewed")
+
+    decision = (req.decision or "").lower().strip()
+    if decision not in ("approved", "rejected"):
+        raise HTTPException(status_code=400, detail="decision must be 'approved' or 'rejected'")
+
+    reviewer_id = (req.reviewed_by or "").strip()
+    reviewer = db.query(User).filter(User.userID == reviewer_id).first()
+    if not reviewer:
+        raise HTTPException(status_code=404, detail="Reviewer user not found")
+
+    if decision == "rejected":
+        remarks = (req.admin_remarks or "").strip()
+        if not remarks:
+            raise HTTPException(
+                status_code=400,
+                detail="admin_remarks is required when rejecting an application",
+            )
+
+    now = datetime.utcnow()
+
+    if decision == "rejected":
+        app_row.reviewed_status = "Rejected"
+        app_row.reviewed_on = now
+        app_row.reviewed_by = reviewer_id
+        app_row.admin_remarks = (req.admin_remarks or "").strip()
+        db.commit()
+        db.refresh(app_row)
+        return {
+            "ok": True,
+            "application_id": app_row.eventApplicationID,
+            "reviewed_status": "rejected",
+            "event_id": None,
+        }
+
+    # approved — validate poster & category still exist
+    poster = db.query(User).filter(User.userID == app_row.eventPosterID).first()
+    if not poster:
+        raise HTTPException(status_code=404, detail="Event poster (user) not found")
+    category = db.query(Category).filter(Category.categoryID == app_row.categoryID).first()
+    if not category:
+        raise HTTPException(status_code=404, detail="Category not found")
+
+    if app_row.end_datetime <= app_row.start_datetime:
+        raise HTTPException(status_code=400, detail="End time must be after start time")
+
+    cap = app_row.capacity
+    if cap is None or cap < 1:
+        cap = 50
+
+    new_id = _next_event_id(db)
+    event = Event(
+        eventID=new_id,
+        eventPosterID=app_row.eventPosterID,
+        categoryID=app_row.categoryID,
+        title=app_row.title.strip(),
+        description=app_row.description.strip() if app_row.description else None,
+        location=app_row.location.strip(),
+        latitude=app_row.latitude,
+        longitude=app_row.longitude,
+        start_datetime=app_row.start_datetime,
+        end_datetime=app_row.end_datetime,
+        capacity=int(cap),
+        status="Published",
+    )
+    db.add(event)
+
+    app_row.reviewed_status = "Approved"
+    app_row.reviewed_on = now
+    app_row.reviewed_by = reviewer_id
+    app_row.admin_remarks = None
+
+    db.commit()
+    db.refresh(app_row)
+    db.refresh(event)
+
+    return {
+        "ok": True,
+        "application_id": app_row.eventApplicationID,
+        "reviewed_status": "approved",
+        "event_id": event.eventID,
     }

@@ -5,6 +5,10 @@ import '../core/config/api_config.dart';
 class ApiService {
   static String get baseUrl => ApiConfig.baseUrl;
 
+  /// Set on successful [login]; used for `reviewed_by` on admin actions.
+  static String? currentUserId;
+  static Map<String, dynamic>? currentUser;
+
   static Uri _buildUri(String endpoint) {
     final url = endpoint.startsWith('http') 
         ? endpoint 
@@ -38,7 +42,15 @@ class ApiService {
         'password': password,
       }),
     );
-    return _handleResponse(response);
+    final result = await _handleResponse(response);
+    final u = result['user'];
+    if (u is Map) {
+      currentUser = Map<String, dynamic>.from(
+        u.map((k, v) => MapEntry(k.toString(), v)),
+      );
+      currentUserId = (currentUser!['id'] ?? '').toString();
+    }
+    return result;
   }
 
   // Generic GET request

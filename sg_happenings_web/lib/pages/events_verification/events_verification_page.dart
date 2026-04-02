@@ -56,6 +56,126 @@ class _MainAreaState extends State<_MainArea> {
     _appsFuture = ApiService.get('event-applications?reviewed_status=pending');
   }
 
+  void _reloadPendingApps() {
+    setState(() {
+      _appsFuture = ApiService.get('event-applications?reviewed_status=pending');
+    });
+  }
+
+  Future<String?> _promptRejectRemarks(BuildContext context) async {
+    final controller = TextEditingController();
+    final result = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Reject application'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Provide a reason for rejection. It is saved as admin remarks and the review time is recorded.',
+                style: TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                maxLines: 5,
+                decoration: const InputDecoration(
+                  hintText: 'Reason (required)',
+                  border: OutlineInputBorder(),
+                ),
+                autofocus: true,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final t = controller.text.trim();
+              if (t.isEmpty) return;
+              Navigator.of(ctx).pop(t);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFEF4444),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Reject'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return result;
+  }
+
+  Future<void> _reviewApplication(BuildContext context, String applicationId, bool approve) async {
+    final id = applicationId.trim();
+    if (id.isEmpty) return;
+
+    final reviewerId = ApiService.currentUserId?.trim();
+    if (reviewerId == null || reviewerId.isEmpty) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Your admin user ID is missing. Please sign out and sign in again.'),
+          ),
+        );
+      }
+      return;
+    }
+
+    String? adminRemarks;
+    if (!approve) {
+      adminRemarks = await _promptRejectRemarks(context);
+      if (!mounted) return;
+      if (adminRemarks == null) return;
+      if (adminRemarks.trim().isEmpty) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Remarks are required when rejecting.')),
+          );
+        }
+        return;
+      }
+    }
+
+    try {
+      final body = <String, dynamic>{
+        'decision': approve ? 'approved' : 'rejected',
+        'reviewed_by': reviewerId,
+      };
+      if (!approve) {
+        body['admin_remarks'] = adminRemarks!.trim();
+      }
+      await ApiService.patch('event-applications/$id/review', body);
+      if (!mounted) return;
+      _reloadPendingApps();
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            approve
+                ? 'Application approved. A published event was created.'
+                : 'Application rejected.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
+  }
+
   String _capitalizeFirst(String s) {
     final t = s.trim();
     if (t.isEmpty) return '';
@@ -511,6 +631,8 @@ class _MainAreaState extends State<_MainArea> {
                                         child: _EventsVerificationTable(
                                           rows: rows,
                                           onOpenDetails: (row) => _openDetails(context, row),
+                                          onApprove: (applicationId) => _reviewApplication(context, applicationId, true),
+                                          onReject: (applicationId) => _reviewApplication(context, applicationId, false),
                                         ),
                                       ),
                                     ),
@@ -558,6 +680,8 @@ class _MainAreaState extends State<_MainArea> {
                                             child: _EventsVerificationTable(
                                               rows: const [],
                                               onOpenDetails: (_) {},
+                                              onApprove: (_) {},
+                                              onReject: (_) {},
                                             ),
                                           ),
                                         ),
@@ -595,10 +719,14 @@ class _EventsVerificationTable extends StatelessWidget {
   const _EventsVerificationTable({
     required this.rows,
     required this.onOpenDetails,
+    required this.onApprove,
+    required this.onReject,
   });
 
   final List<Map<String, String>> rows;
   final ValueChanged<Map<String, String>> onOpenDetails;
+  final ValueChanged<String> onApprove;
+  final ValueChanged<String> onReject;
 
   @override
   Widget build(BuildContext context) {
@@ -660,7 +788,16 @@ class _EventsVerificationTable extends StatelessWidget {
               _TableCell(r['capacity'] ?? '', onTap: () => onOpenDetails(r)),
               _TableCell(r['reviewed_status'] ?? '', onTap: () => onOpenDetails(r)),
               _TableCell(r['created_on'] ?? '', onTap: () => onOpenDetails(r)),
-              const _ActionsCell(),
+              _ActionsCell(
+                onApprove: () {
+                  final id = (r['id'] ?? '').trim();
+                  if (id.isNotEmpty) onApprove(id);
+                },
+                onReject: () {
+                  final id = (r['id'] ?? '').trim();
+                  if (id.isNotEmpty) onReject(id);
+                },
+              ),
             ],
           ),
         ),
@@ -698,7 +835,13 @@ class _TableCell extends StatelessWidget {
 }
 
 class _ActionsCell extends StatelessWidget {
-  const _ActionsCell();
+  const _ActionsCell({
+    required this.onApprove,
+    required this.onReject,
+  });
+
+  final VoidCallback onApprove;
+  final VoidCallback onReject;
 
   @override
   Widget build(BuildContext context) {
@@ -708,14 +851,14 @@ class _ActionsCell extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           IconButton(
-            onPressed: null,
+            onPressed: onApprove,
             tooltip: 'Approve',
             constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
             padding: EdgeInsets.zero,
             icon: const Icon(Icons.check, color: Color(0xFF10B981), size: 20),
           ),
           IconButton(
-            onPressed: null,
+            onPressed: onReject,
             tooltip: 'Reject',
             constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
             padding: EdgeInsets.zero,

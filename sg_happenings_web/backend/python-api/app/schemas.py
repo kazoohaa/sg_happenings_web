@@ -83,3 +83,11 @@ class EventPosterStatusUpdate(BaseModel):
 
     status: str  # "approved" | "rejected"
     reviewed_by: str | None = None  # optional admin user id
+
+
+class EventApplicationReview(BaseModel):
+    """Approve or reject an event application (admin). Approving creates a published event."""
+
+    decision: str  # "approved" | "rejected"
+    reviewed_by: str = Field(..., min_length=1, description="Admin user id (users.userID)")
+    admin_remarks: str | None = None  # required body text when decision is rejected (validated in router)

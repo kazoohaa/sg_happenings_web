@@ -221,6 +221,8 @@ class _MainAreaState extends State<_MainArea> {
                                 ),
                                 field('Created On', row['created_on'] ?? ''),
                                 field('Reviewed On', row['reviewed_on'] ?? ''),
+                                field('Reviewed by', row['reviewed_by'] ?? ''),
+                                field('Admin remarks', row['admin_remarks'] ?? '', isDescription: true),
                               ],
                             ),
                           ),
@@ -478,6 +480,8 @@ class _MainAreaState extends State<_MainArea> {
                                       m['location'],
                                       m['reviewed_status'],
                                       m['reviewed_on'],
+                                      m['admin_remarks'],
+                                      m['reviewed_by'],
                                     ].join(' ').toLowerCase();
                                     return hay.contains(q);
                                   }).toList();
@@ -498,6 +502,8 @@ class _MainAreaState extends State<_MainArea> {
                                 'reviewed_status_raw': rawStatus,
                                 'created_on': (m['created_on'] ?? '').toString(),
                                 'reviewed_on': (m['reviewed_on'] ?? '').toString(),
+                                'reviewed_by': (m['reviewed_by'] ?? '').toString(),
+                                'admin_remarks': (m['admin_remarks'] ?? '').toString(),
                               };
                             }).toList();
 
