@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from passlib.context import CryptContext
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.schemas import UserCreate, UserReplace
@@ -58,8 +59,15 @@ def create_user(req: UserCreate, db: Session = Depends(get_db)):
         password_hash=password_hash,
     )
     db.add(user)
-    db.commit()
-    db.refresh(user)
+    try:
+        db.commit()
+        db.refresh(user)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail="Username or email is already registered",
+        )
 
     return {"user": _user_out(user)}
 
@@ -90,8 +98,15 @@ def update_user(user_id: str, req: UserReplace, db: Session = Depends(get_db)):
     if req.password.strip():
         user.password_hash = pwd_context.hash(req.password)
 
-    db.commit()
-    db.refresh(user)
+    try:
+        db.commit()
+        db.refresh(user)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail="Username or email is already registered",
+        )
     return {"user": _user_out(user)}
 
 

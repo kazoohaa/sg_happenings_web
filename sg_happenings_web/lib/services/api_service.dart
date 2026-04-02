@@ -2,6 +2,27 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../core/config/api_config.dart';
 
+/// FastAPI / common JSON error bodies: `{ "detail": "..." }` or validation list.
+String parseApiErrorMessage(String body, {int? statusCode}) {
+  if (body.isEmpty) {
+    return statusCode != null ? 'Request failed ($statusCode)' : 'Request failed';
+  }
+  try {
+    final decoded = json.decode(body);
+    if (decoded is Map) {
+      final detail = decoded['detail'];
+      if (detail is String) return detail;
+      if (detail is List && detail.isNotEmpty) {
+        final first = detail.first;
+        if (first is Map && first['msg'] != null) {
+          return first['msg'].toString();
+        }
+      }
+    }
+  } catch (_) {}
+  return body;
+}
+
 class ApiService {
   static String get baseUrl => ApiConfig.baseUrl;
 
@@ -23,7 +44,8 @@ class ApiService {
       }
       return json.decode(response.body) as Map<String, dynamic>;
     } else {
-      throw Exception('API Error: ${response.statusCode} - ${response.body}');
+      final msg = parseApiErrorMessage(response.body, statusCode: response.statusCode);
+      throw Exception(msg);
     }
   }
 
