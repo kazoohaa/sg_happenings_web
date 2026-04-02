@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../components/app_sidebar.dart';
 import '../../components/app_top_bar.dart';
 import '../../core/router/routes.dart';
@@ -142,6 +143,7 @@ class _MainArea extends StatelessWidget {
                                             count: pendingPosterApprovals,
                                             backgroundGradient: DashboardPage._gradGreen,
                                             icon: Icons.how_to_reg_outlined,
+                                            onTap: () => context.go(Routes.eventPosterManagement),
                                           ),
                                         ),
                                         SizedBox(
@@ -151,6 +153,7 @@ class _MainArea extends StatelessWidget {
                                             count: categoriesCount,
                                             backgroundGradient: DashboardPage._gradPurple,
                                             icon: Icons.category_outlined,
+                                            onTap: () => context.go(Routes.categories),
                                           ),
                                         ),
                                         SizedBox(
@@ -160,6 +163,7 @@ class _MainArea extends StatelessWidget {
                                             count: eventApprovals,
                                             backgroundGradient: DashboardPage._gradBlue,
                                             icon: Icons.how_to_reg_outlined,
+                                            onTap: () => context.go(Routes.eventsVerification),
                                           ),
                                         ),
                                         SizedBox(
@@ -169,6 +173,7 @@ class _MainArea extends StatelessWidget {
                                             count: eventsCount,
                                             backgroundGradient: DashboardPage._gradPink,
                                             icon: Icons.event_outlined,
+                                            onTap: () => context.go(Routes.events),
                                           ),
                                         ),
                                       ],
@@ -204,76 +209,85 @@ class _OverviewCard extends StatelessWidget {
     required this.count,
     required this.backgroundGradient,
     required this.icon,
+    required this.onTap,
   });
 
   final String label;
   final int count;
   final List<Color> backgroundGradient;
   final IconData icon;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 132),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-            colors: backgroundGradient,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: backgroundGradient,
+              ),
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 54,
+                        height: 54,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF374151),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(icon, color: Colors.white, size: 26),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        label,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          height: 1.1,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF6B7280),
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Text(
+                  '$count',
+                  style: const TextStyle(
+                    fontSize: 44,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF111827),
+                  ),
+                ),
+              ],
+            ),
           ),
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 10,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 54,
-                    height: 54,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF374151),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(icon, color: Colors.white, size: 26),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    label,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      height: 1.1,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF6B7280),
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 14),
-            Text(
-              '$count',
-              style: const TextStyle(
-                fontSize: 44,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF111827),
-              ),
-            ),
-          ],
         ),
       ),
     );
