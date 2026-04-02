@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import auth, events, categories, users, event_posters
+from app.routers import auth, events, categories, users, event_posters, dashboard
 
 app = FastAPI(title="SG Happenings API")
 
@@ -18,6 +18,7 @@ app.include_router(events.router)
 app.include_router(categories.router)
 app.include_router(users.router)
 app.include_router(event_posters.router)
+app.include_router(dashboard.router)
 
 
 @app.get("/health")

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
+import 'package:go_router/go_router.dart';
 import '../../components/app_sidebar.dart';
 import '../../components/app_top_bar.dart';
 import '../../components/empty_state.dart';
@@ -123,13 +124,30 @@ class _MainAreaState extends State<_MainArea> {
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'List of Pending Events',
                             style: TextStyle(
                               fontSize: 25,
                               fontWeight: FontWeight.w600,
                               color: Color(0xFF374151),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        OutlinedButton.icon(
+                          onPressed: () => context.push(Routes.events),
+                          icon: const Icon(Icons.history, size: 20),
+                          label: const Text('History'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: EventsVerificationPage._brandRed,
+                            backgroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                            side: const BorderSide(color: EventsVerificationPage._brandRed, width: 1.5),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            textStyle: const TextStyle(
+                              fontSize: EventsVerificationPage._uiFontSize,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
