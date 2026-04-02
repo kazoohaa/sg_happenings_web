@@ -82,7 +82,7 @@ class EventPosterStatusUpdate(BaseModel):
     """Approve or reject an event poster application (admin)."""
 
     status: str  # "approved" | "rejected"
-    reviewed_by: str | None = None  # optional admin user id
+    reviewed_by: str = Field(..., min_length=1, description="Admin user id (users.userID)")
 
 
 class EventApplicationReview(BaseModel):

@@ -139,8 +139,22 @@ class _MainAreaState extends State<_MainArea> {
 
   Future<void> _setApplicationStatus(BuildContext context, String applicationId, String status) async {
     if (applicationId.isEmpty) return;
+    final reviewerId = ApiService.currentUserId?.trim();
+    if (reviewerId == null || reviewerId.isEmpty) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Your admin user ID is missing. Please sign out and sign in again.'),
+          ),
+        );
+      }
+      return;
+    }
     try {
-      await ApiService.patch('event-posters/$applicationId', {'status': status});
+      await ApiService.patch('event-posters/$applicationId', {
+        'status': status,
+        'reviewed_by': reviewerId,
+      });
       if (!mounted) return;
       _reloadApps();
       if (!context.mounted) return;

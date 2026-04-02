@@ -1,15 +1,32 @@
+from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.datetime_util import isoformat_utc_z
 from app.models import Event, User, Category
 from app.schemas import EventCreate, EventReplace, EventStatusUpdate
 
 router = APIRouter(prefix="/events", tags=["events"])
 
 _ALLOWED_EVENT_STATUSES = frozenset({"published", "cancelled", "completed"})
+
+
+def _effective_event_status_display(stored: Optional[str], end_dt: Optional[datetime]) -> str:
+    """
+    Status shown to clients: past events read as completed unless cancelled.
+    Stored 'completed' is always respected.
+    """
+    s = (stored or "").lower().strip()
+    if s == "cancelled":
+        return "cancelled"
+    if s == "completed":
+        return "completed"
+    if end_dt is not None and end_dt < datetime.utcnow():
+        return "completed"
+    return s if s else "published"
 
 
 def _normalize_event_status(raw: Optional[str], *, default: Optional[str] = "published") -> str:
@@ -37,17 +54,17 @@ def list_events(db: Session = Depends(get_db)):
         db.query(Event, User, Category)
         .join(User, Event.eventPosterID == User.userID)
         .join(Category, Event.categoryID == Category.categoryID)
-        .order_by(Event.start_datetime.asc())
+        .order_by(Event.eventID.asc())
         .all()
     )
 
     out = []
     for e, poster, category in rows:
-        status = (e.status or "").lower()
-        start_time = e.start_datetime.isoformat() if e.start_datetime else None
-        end_time = e.end_datetime.isoformat() if e.end_datetime else None
-        created_at = e.created_on.isoformat() if e.created_on else None
-        updated_at = e.updated_on.isoformat() if e.updated_on else None
+        status = _effective_event_status_display(e.status, e.end_datetime)
+        start_time = isoformat_utc_z(e.start_datetime)
+        end_time = isoformat_utc_z(e.end_datetime)
+        created_at = isoformat_utc_z(e.created_on)
+        updated_at = isoformat_utc_z(e.updated_on)
 
         out.append(
             {
@@ -118,10 +135,10 @@ def create_event(req: EventCreate, db: Session = Depends(get_db)):
             "location": event.location,
             "latitude": event.latitude,
             "longitude": event.longitude,
-            "start_time": event.start_datetime.isoformat() if event.start_datetime else None,
-            "end_time": event.end_datetime.isoformat() if event.end_datetime else None,
+            "start_time": isoformat_utc_z(event.start_datetime),
+            "end_time": isoformat_utc_z(event.end_datetime),
             "capacity": event.capacity,
-            "status": (event.status or "").lower(),
+            "status": _effective_event_status_display(event.status, event.end_datetime),
         }
     }
 
@@ -142,12 +159,12 @@ def get_event(event_id: str, db: Session = Depends(get_db)):
             "location": event.location,
             "latitude": event.latitude,
             "longitude": event.longitude,
-            "start_time": event.start_datetime.isoformat() if event.start_datetime else None,
-            "end_time": event.end_datetime.isoformat() if event.end_datetime else None,
+            "start_time": isoformat_utc_z(event.start_datetime),
+            "end_time": isoformat_utc_z(event.end_datetime),
             "capacity": event.capacity,
-            "status": (event.status or "").lower(),
-            "created_at": event.created_on.isoformat() if event.created_on else None,
-            "updated_at": event.updated_on.isoformat() if event.updated_on else None,
+            "status": _effective_event_status_display(event.status, event.end_datetime),
+            "created_at": isoformat_utc_z(event.created_on),
+            "updated_at": isoformat_utc_z(event.updated_on),
         }
     }
 
@@ -194,12 +211,12 @@ def replace_event(event_id: str, req: EventReplace, db: Session = Depends(get_db
             "location": event.location,
             "latitude": event.latitude,
             "longitude": event.longitude,
-            "start_time": event.start_datetime.isoformat() if event.start_datetime else None,
-            "end_time": event.end_datetime.isoformat() if event.end_datetime else None,
+            "start_time": isoformat_utc_z(event.start_datetime),
+            "end_time": isoformat_utc_z(event.end_datetime),
             "capacity": event.capacity,
-            "status": (event.status or "").lower(),
-            "created_at": event.created_on.isoformat() if event.created_on else None,
-            "updated_at": event.updated_on.isoformat() if event.updated_on else None,
+            "status": _effective_event_status_display(event.status, event.end_datetime),
+            "created_at": isoformat_utc_z(event.created_on),
+            "updated_at": isoformat_utc_z(event.updated_on),
         }
     }
 
@@ -228,4 +245,8 @@ def update_event_status(event_id: str, req: EventStatusUpdate, db: Session = Dep
     event.status = _normalize_event_status(req.status, default=None)
     db.commit()
     db.refresh(event)
-    return {"ok": True, "event_id": event.eventID, "status": (event.status or "").lower()}
+    return {
+        "ok": True,
+        "event_id": event.eventID,
+        "status": _effective_event_status_display(event.status, event.end_datetime),
+    }

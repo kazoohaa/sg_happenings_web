@@ -71,11 +71,6 @@ class _AppSidebarState extends State<AppSidebar> {
           ),
         ],
       ),
-      _SidebarEntry(
-        icon: Icons.notifications_none,
-        label: 'Notifications',
-        route: Routes.notifications,
-      ),
     ];
     _expandedLabels = _labelsForRoute(widget.currentPage).toSet();
   }

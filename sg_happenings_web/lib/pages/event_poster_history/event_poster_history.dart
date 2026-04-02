@@ -91,6 +91,11 @@ class _HistoryMainAreaState extends State<_HistoryMainArea> {
     return lower[0].toUpperCase() + lower.substring(1);
   }
 
+  /// Display name only; API provides `reviewer_name` for the reviewer user.
+  String _reviewedByLine(Map<String, String> row) {
+    return (row['reviewer_name'] ?? '').trim();
+  }
+
   /// Normalize API values like `reject` for display.
   String _displayStatus(String raw) {
     final t = raw.trim().toLowerCase();
@@ -166,6 +171,8 @@ class _HistoryMainAreaState extends State<_HistoryMainArea> {
                     row['status'] ?? '',
                     valueColor: EventPosterHistoryPage.statusColorForDisplay(row['status'] ?? ''),
                   ),
+                  field('Reviewed On', row['reviewed_on'] ?? ''),
+                  field('Reviewed by', _reviewedByLine(row)),
                 ],
               ),
             ),
@@ -401,6 +408,9 @@ class _HistoryMainAreaState extends State<_HistoryMainArea> {
                                             m['website'],
                                             m['description'],
                                             m['status'],
+                                            m['reviewed_on'],
+                                            m['reviewed_by'],
+                                            m['reviewer_name'],
                                           ].join(' ').toLowerCase();
                                           return hay.contains(q);
                                         }).toList();
@@ -415,6 +425,9 @@ class _HistoryMainAreaState extends State<_HistoryMainArea> {
                                       'description': (m['description'] ?? '').toString(),
                                       'created_on': (m['created_on'] ?? '').toString(),
                                       'status': _displayStatus((m['status'] ?? '').toString()),
+                                      'reviewed_on': (m['reviewed_on'] ?? '').toString(),
+                                      'reviewed_by': (m['reviewed_by'] ?? '').toString(),
+                                      'reviewer_name': (m['reviewer_name'] ?? '').toString(),
                                     };
                                   }).toList();
 

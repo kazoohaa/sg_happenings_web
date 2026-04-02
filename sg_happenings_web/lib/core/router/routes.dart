@@ -7,8 +7,6 @@ class Routes {
   static const String addEvent = '/events/add';
   static const String eventsVerification = '/events/verification';
   static const String eventsVerificationHistory = '/events/verification/history';
-  static const String notifications = '/notifications';
-  static const String sendNotifications = '/notifications/send';
   static const String userManagement = '/users';
   static const String addUser = '/users/add';
   static const String eventPosterManagement = '/event-poster-management';

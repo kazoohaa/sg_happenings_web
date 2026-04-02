@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../components/app_sidebar.dart';
 import '../../components/app_top_bar.dart';
 import '../../components/empty_state.dart';
+import '../../core/datetime_singapore.dart';
 import '../../core/router/routes.dart';
 import '../../services/api_service.dart';
 
@@ -206,12 +207,12 @@ class _MainAreaState extends State<_MainArea> {
                                   isLink: _looksLikeHttpUrl(row['location'] ?? ''),
                                 ),
                                 field(
-                                  'Start DateTime',
-                                  _formatEventApplicationDateTime(row['start_datetime'] ?? ''),
+                                  'Start DateTime (SGT)',
+                                  formatSingaporeDateTime(row['start_datetime'] ?? ''),
                                 ),
                                 field(
-                                  'End DateTime',
-                                  _formatEventApplicationDateTime(row['end_datetime'] ?? ''),
+                                  'End DateTime (SGT)',
+                                  formatSingaporeDateTime(row['end_datetime'] ?? ''),
                                 ),
                                 field('Capacity', row['capacity'] ?? ''),
                                 field(
@@ -221,7 +222,7 @@ class _MainAreaState extends State<_MainArea> {
                                 ),
                                 field('Created On', row['created_on'] ?? ''),
                                 field('Reviewed On', row['reviewed_on'] ?? ''),
-                                field('Reviewed by', row['reviewed_by'] ?? ''),
+                                field('Reviewed by', row['reviewer_name'] ?? ''),
                                 field('Admin remarks', row['admin_remarks'] ?? '', isDescription: true),
                               ],
                             ),
@@ -350,7 +351,7 @@ class _MainAreaState extends State<_MainArea> {
                           ),
                           const Expanded(
                             child: Text(
-                              'Approved & rejected applications',
+                              'Approved / Rejected Event Applications',
                               style: TextStyle(
                                 fontSize: 25,
                                 fontWeight: FontWeight.w600,
@@ -503,6 +504,7 @@ class _MainAreaState extends State<_MainArea> {
                                 'created_on': (m['created_on'] ?? '').toString(),
                                 'reviewed_on': (m['reviewed_on'] ?? '').toString(),
                                 'reviewed_by': (m['reviewed_by'] ?? '').toString(),
+                                'reviewer_name': (m['reviewer_name'] ?? '').toString(),
                                 'admin_remarks': (m['admin_remarks'] ?? '').toString(),
                               };
                             }).toList();
@@ -665,8 +667,8 @@ class _HistoryTable extends StatelessWidget {
             _HeaderCell('Title'),
             _HeaderCell('Description'),
             _HeaderCell('Location'),
-            _HeaderCell('Start DateTime'),
-            _HeaderCell('End DateTime'),
+            _HeaderCell('Start DateTime (SGT)'),
+            _HeaderCell('End DateTime (SGT)'),
             _HeaderCell('Capacity'),
             _HeaderCell('Reviewed Status'),
             _HeaderCell('Created On'),
@@ -684,11 +686,11 @@ class _HistoryTable extends StatelessWidget {
               _TableCell(r['description'] ?? '', onTap: () => onOpenDetails(r)),
               _TableCell(r['location'] ?? '', onTap: () => onOpenDetails(r)),
               _TableCell(
-                _formatEventApplicationDateTime(r['start_datetime'] ?? ''),
+                formatSingaporeDateTime(r['start_datetime'] ?? ''),
                 onTap: () => onOpenDetails(r),
               ),
               _TableCell(
-                _formatEventApplicationDateTime(r['end_datetime'] ?? ''),
+                formatSingaporeDateTime(r['end_datetime'] ?? ''),
                 onTap: () => onOpenDetails(r),
               ),
               _TableCell(r['capacity'] ?? '', onTap: () => onOpenDetails(r)),
@@ -764,19 +766,6 @@ class _TableCell extends StatelessWidget {
         child: content,
       ),
     );
-  }
-}
-
-String _formatEventApplicationDateTime(String iso) {
-  if (iso.isEmpty) return '—';
-  try {
-    final d = DateTime.tryParse(iso);
-    if (d == null) return iso;
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    final m = months[d.month - 1];
-    return '${d.day} $m ${d.year}, ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
-  } catch (_) {
-    return iso;
   }
 }
 

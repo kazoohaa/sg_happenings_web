@@ -8,6 +8,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.datetime_util import isoformat_utc_z
 from app.models import Category, Event, EventApplication, User
 from app.schemas import EventApplicationReview
 
@@ -50,6 +51,16 @@ def list_event_applications(
     else:
         rows = q.order_by(EventApplication.created_on.asc()).all()
 
+    reviewer_ids = {
+        (app_row.reviewed_by or "").strip()
+        for app_row, _, _ in rows
+        if (app_row.reviewed_by or "").strip()
+    }
+    reviewer_names: dict[str, str] = {}
+    if reviewer_ids:
+        for ru in db.query(User).filter(User.userID.in_(reviewer_ids)).all():
+            reviewer_names[ru.userID] = ru.name or ""
+
     pending_count = (
         db.query(func.count(EventApplication.eventApplicationID))
         .filter(func.lower(EventApplication.reviewed_status) == "pending")
@@ -61,8 +72,11 @@ def list_event_applications(
         reviewed = (app_row.reviewed_status or "").lower()
         created_on = app_row.created_on.strftime("%d %B") if app_row.created_on else None
         reviewed_on = app_row.reviewed_on.strftime("%d %B") if app_row.reviewed_on else None
-        start_dt = app_row.start_datetime.isoformat() if app_row.start_datetime else None
-        end_dt = app_row.end_datetime.isoformat() if app_row.end_datetime else None
+        start_dt = isoformat_utc_z(app_row.start_datetime)
+        end_dt = isoformat_utc_z(app_row.end_datetime)
+
+        rid = (app_row.reviewed_by or "").strip()
+        reviewer_name = reviewer_names.get(rid, "") if rid else ""
 
         out.append(
             {
@@ -80,7 +94,8 @@ def list_event_applications(
                 "reviewed_status": reviewed,
                 "created_on": created_on,
                 "reviewed_on": reviewed_on,
-                "reviewed_by": app_row.reviewed_by or "",
+                "reviewed_by": rid,
+                "reviewer_name": reviewer_name,
                 "admin_remarks": app_row.admin_remarks or "",
             }
         )

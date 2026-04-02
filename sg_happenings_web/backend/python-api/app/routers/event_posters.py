@@ -34,6 +34,16 @@ def list_event_posters(db: Session = Depends(get_db)):
         .all()
     )
 
+    reviewer_ids = {
+        (app_row.reviewed_by or "").strip()
+        for app_row, _ in rows
+        if (app_row.reviewed_by or "").strip()
+    }
+    reviewer_names: dict[str, str] = {}
+    if reviewer_ids:
+        for ru in db.query(User).filter(User.userID.in_(reviewer_ids)).all():
+            reviewer_names[ru.userID] = ru.name or ""
+
     out = []
     pending_count = 0
     for app_row, user in rows:
@@ -41,6 +51,10 @@ def list_event_posters(db: Session = Depends(get_db)):
         created_on = app_row.created_on.strftime("%d %B") if app_row.created_on else None
         if status == "pending":
             pending_count += 1
+
+        rid = (app_row.reviewed_by or "").strip()
+        reviewed_on = app_row.reviewed_on.strftime("%d %B") if app_row.reviewed_on else ""
+        reviewer_name = reviewer_names.get(rid, "") if rid else ""
 
         out.append(
             {
@@ -53,6 +67,9 @@ def list_event_posters(db: Session = Depends(get_db)):
                 "description": app_row.description,
                 "created_on": created_on,
                 "status": status,
+                "reviewed_on": reviewed_on,
+                "reviewed_by": rid,
+                "reviewer_name": reviewer_name,
             }
         )
     return {
@@ -61,9 +78,15 @@ def list_event_posters(db: Session = Depends(get_db)):
     }
 
 
-def _serialize_application(app_row: EventPosterApplication, user: User) -> dict:
+def _serialize_application(app_row: EventPosterApplication, user: User, db: Session) -> dict:
     status = (app_row.status or "").lower()
     created_on = app_row.created_on.strftime("%d %B") if app_row.created_on else None
+    reviewed_on = app_row.reviewed_on.strftime("%d %B") if app_row.reviewed_on else ""
+    reviewed_by_id = (app_row.reviewed_by or "").strip()
+    reviewer_name = ""
+    if reviewed_by_id:
+        ru = db.query(User).filter(User.userID == reviewed_by_id).first()
+        reviewer_name = ru.name if ru else ""
     return {
         "id": app_row.eventPosterApplicationID,
         "user_id": app_row.userID,
@@ -75,6 +98,9 @@ def _serialize_application(app_row: EventPosterApplication, user: User) -> dict:
         "created_on": created_on,
         "status": status,
         "user_role": user.role,
+        "reviewed_on": reviewed_on,
+        "reviewed_by": reviewed_by_id,
+        "reviewer_name": reviewer_name,
     }
 
 
@@ -108,16 +134,18 @@ def update_event_poster_status(
     if decision not in ("approved", "rejected"):
         raise HTTPException(status_code=400, detail="status must be 'approved' or 'rejected'")
 
+    reviewer_id = (req.reviewed_by or "").strip()
+    reviewer = db.query(User).filter(User.userID == reviewer_id).first()
+    if not reviewer:
+        raise HTTPException(status_code=404, detail="Reviewer user not found")
+
     applicant = db.query(User).filter(User.userID == app_row.userID).first()
     if not applicant:
         raise HTTPException(status_code=404, detail="Applicant user not found")
 
     app_row.status = "Approved" if decision == "approved" else "Rejected"
     app_row.reviewed_on = datetime.utcnow()
-    if req.reviewed_by and req.reviewed_by.strip():
-        app_row.reviewed_by = req.reviewed_by.strip()
-    else:
-        app_row.reviewed_by = None
+    app_row.reviewed_by = reviewer_id
 
     _apply_user_role_for_poster_decision(applicant, decision)
 
@@ -126,5 +154,5 @@ def update_event_poster_status(
     db.refresh(applicant)
 
     return {
-        "event_poster": _serialize_application(app_row, applicant),
+        "event_poster": _serialize_application(app_row, applicant, db),
     }

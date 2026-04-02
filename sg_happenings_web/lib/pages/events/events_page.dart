@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../components/app_sidebar.dart';
 import '../../components/app_top_bar.dart';
 import '../../components/empty_state.dart';
+import '../../core/datetime_singapore.dart';
 import '../../core/router/routes.dart';
 import '../../services/api_service.dart';
 
@@ -155,10 +156,10 @@ class _EventsListMainAreaState extends State<_EventsListMainArea> {
           );
         }
 
-        final startT = _EventsTable._formatDateTime(s('start_time'));
-        final endT = _EventsTable._formatDateTime(s('end_time'));
-        final createdT = _EventsTable._formatDateTime(s('created_at'));
-        final updatedT = _EventsTable._formatDateTime(s('updated_at'));
+        final startT = formatSingaporeDateTime(s('start_time'));
+        final endT = formatSingaporeDateTime(s('end_time'));
+        final createdT = formatSingaporeDateTime(s('created_at'));
+        final updatedT = formatSingaporeDateTime(s('updated_at'));
 
         return Dialog(
           backgroundColor: Colors.transparent,
@@ -210,12 +211,12 @@ class _EventsListMainAreaState extends State<_EventsListMainArea> {
                                   s('location'),
                                   isLink: _looksLikeHttpUrl(s('location')),
                                 ),
-                                field('Start Time', startT),
-                                field('End Time', endT),
+                                field('Start Time (SGT)', startT),
+                                field('End Time (SGT)', endT),
                                 field('Capacity', s('capacity')),
                                 field('Status', _eventStatusLabel(s('status'))),
-                                field('Created At', createdT),
-                                field('Updated At', updatedT),
+                                field('Created At (SGT)', createdT),
+                                field('Updated At (SGT)', updatedT),
                               ],
                             ),
                           ),
@@ -646,7 +647,12 @@ class _EventsListMainAreaState extends State<_EventsListMainArea> {
                                       'created_at': (m['created_at'] ?? '').toString(),
                                       'updated_at': (m['updated_at'] ?? '').toString(),
                                     };
-                                  }).toList();
+                                  }).toList()
+                                    ..sort(
+                                      (a, b) => (a['event_id'] ?? '')
+                                          .toString()
+                                          .compareTo((b['event_id'] ?? '').toString()),
+                                    );
                                   return ScrollConfiguration(
                                     behavior: ScrollConfiguration.of(context).copyWith(
                                       dragDevices: {
@@ -789,22 +795,6 @@ class _EventsTable extends StatelessWidget {
   final Future<void> Function(String eventId) onDelete;
   final void Function(Map<String, dynamic> row) onOpenDetails;
 
-  static String _formatDateTime(String iso) {
-    if (iso.isEmpty) return '—';
-    try {
-      final d = DateTime.tryParse(iso);
-      if (d == null) return iso;
-      return '${d.day} ${_month(d.month)} ${d.year}, ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
-    } catch (_) {
-      return iso;
-    }
-  }
-
-  static String _month(int m) {
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return m >= 1 && m <= 12 ? months[m - 1] : '';
-  }
-
   @override
   Widget build(BuildContext context) {
     return Table(
@@ -838,11 +828,11 @@ class _EventsTable extends StatelessWidget {
             _HeaderCell('Poster Name'),
             _HeaderCell('Category Name'),
             _HeaderCell('Location'),
-            _HeaderCell('Start Time'),
-            _HeaderCell('End Time'),
+            _HeaderCell('Start Time (SGT)'),
+            _HeaderCell('End Time (SGT)'),
             _HeaderCell('Capacity'),
             _HeaderCell('Status'),
-            _HeaderCell('Created At'),
+            _HeaderCell('Created At (SGT)'),
             _HeaderCell('Actions'),
           ],
         ),
@@ -855,11 +845,11 @@ class _EventsTable extends StatelessWidget {
             _Cell(r['event_poster_name']?.toString() ?? '', onTap: () => onOpenDetails(r)),
             _Cell(r['category_name']?.toString() ?? '', onTap: () => onOpenDetails(r)),
             _Cell(r['location']?.toString() ?? '', onTap: () => onOpenDetails(r)),
-            _Cell(_formatDateTime((r['start_time'] ?? '').toString()), onTap: () => onOpenDetails(r)),
-            _Cell(_formatDateTime((r['end_time'] ?? '').toString()), onTap: () => onOpenDetails(r)),
+            _Cell(formatSingaporeDateTime((r['start_time'] ?? '').toString()), onTap: () => onOpenDetails(r)),
+            _Cell(formatSingaporeDateTime((r['end_time'] ?? '').toString()), onTap: () => onOpenDetails(r)),
             _Cell(r['capacity']?.toString() ?? '', onTap: () => onOpenDetails(r)),
             _Cell(_eventStatusLabel(r['status']?.toString()), onTap: () => onOpenDetails(r)),
-            _Cell(_formatDateTime((r['created_at'] ?? '').toString()), onTap: () => onOpenDetails(r)),
+            _Cell(formatSingaporeDateTime((r['created_at'] ?? '').toString()), onTap: () => onOpenDetails(r)),
             _EventActionsCell(
               eventId: (r['event_id'] ?? '').toString(),
               onEdit: () => onEdit(r),

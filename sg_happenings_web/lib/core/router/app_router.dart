@@ -12,8 +12,6 @@ import '../../pages/events_verification_history/events_verification_history_page
 import '../../pages/events_verification/events_verification_page.dart';
 import '../../pages/events/events_page.dart';
 import '../../pages/login/login_page.dart';
-import '../../pages/notifications/notifications_page.dart';
-import '../../pages/send_notifications/send_notifications_page.dart';
 import '../../pages/user_management/user_management_page.dart';
 import 'routes.dart';
 
@@ -74,18 +72,6 @@ class AppRouter {
           child: AddEventPage(
             initialEvent: state.extra is Map<String, dynamic> ? (state.extra as Map<String, dynamic>) : null,
           ),
-        ),
-      ),
-      GoRoute(
-        path: Routes.notifications,
-        pageBuilder: (context, state) => const NoTransitionPage(
-          child: NotificationsPage(),
-        ),
-      ),
-      GoRoute(
-        path: Routes.sendNotifications,
-        pageBuilder: (context, state) => const NoTransitionPage(
-          child: SendNotificationsPage(),
         ),
       ),
       GoRoute(

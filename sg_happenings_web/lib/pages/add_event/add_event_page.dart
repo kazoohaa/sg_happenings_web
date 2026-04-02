@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../components/app_sidebar.dart';
 import '../../components/app_top_bar.dart';
+import '../../core/datetime_singapore.dart';
 import '../../core/router/routes.dart';
 import '../../services/api_service.dart';
 
@@ -124,26 +125,23 @@ class _AddEventPageState extends State<AddEventPage> {
 
     final startIso = (e['start_time'] ?? '').toString();
     final endIso = (e['end_time'] ?? '').toString();
-    final start = DateTime.tryParse(startIso);
-    final end = DateTime.tryParse(endIso);
-    if (start != null) _start = start.toLocal();
-    if (end != null) _end = end.toLocal();
-  }
-
-  String _formatDateTime(DateTime? d) {
-    if (d == null) return 'Not set';
-    return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')} '
-        '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+    final utcS = parseUtcInstant(startIso);
+    if (utcS != null) _start = utcToSingaporeWallForPicker(utcS);
+    final utcE = parseUtcInstant(endIso);
+    if (utcE != null) _end = utcToSingaporeWallForPicker(utcE);
   }
 
   Future<void> _pickStart() async {
     final now = DateTime.now();
     final base = _start ?? now;
+    final lastDate = _end != null
+        ? DateTime(_end!.year, _end!.month, _end!.day)
+        : DateTime(2100);
     final date = await showDatePicker(
       context: context,
-      initialDate: base,
+      initialDate: base.isAfter(lastDate) ? lastDate : base,
       firstDate: DateTime(2020),
-      lastDate: DateTime(2100),
+      lastDate: lastDate,
     );
     if (date == null || !mounted) return;
     final time = await showTimePicker(
@@ -151,18 +149,27 @@ class _AddEventPageState extends State<AddEventPage> {
       initialTime: TimeOfDay.fromDateTime(base),
     );
     if (time == null || !mounted) return;
+    final newStart = DateTime(date.year, date.month, date.day, time.hour, time.minute);
     setState(() {
-      _start = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+      _start = newStart;
+      if (_end != null && !_end!.isAfter(newStart)) {
+        _end = null;
+      }
     });
   }
 
   Future<void> _pickEnd() async {
     final now = DateTime.now();
-    final base = _end ?? _start?.add(const Duration(hours: 2)) ?? now.add(const Duration(hours: 2));
+    final DateTime firstDate =
+        _start != null ? DateTime(_start!.year, _start!.month, _start!.day) : DateTime(2020);
+    var base = _end ?? _start?.add(const Duration(hours: 2)) ?? now.add(const Duration(hours: 2));
+    if (base.isBefore(firstDate)) {
+      base = firstDate;
+    }
     final date = await showDatePicker(
       context: context,
       initialDate: base,
-      firstDate: DateTime(2020),
+      firstDate: firstDate,
       lastDate: DateTime(2100),
     );
     if (date == null || !mounted) return;
@@ -171,8 +178,18 @@ class _AddEventPageState extends State<AddEventPage> {
       initialTime: TimeOfDay.fromDateTime(base),
     );
     if (time == null || !mounted) return;
+    final end = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    if (_start != null && !end.isAfter(_start!)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('End date and time must be after start'),
+          backgroundColor: _brandRed,
+        ),
+      );
+      return;
+    }
     setState(() {
-      _end = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+      _end = end;
     });
   }
 
@@ -241,8 +258,8 @@ class _AddEventPageState extends State<AddEventPage> {
       'category_id': _categoryId,
       'title': _titleController.text.trim(),
       'location': _locationController.text.trim(),
-      'start_time': _start!.toUtc().toIso8601String(),
-      'end_time': _end!.toUtc().toIso8601String(),
+      'start_time': singaporeWallToUtc(_start!).toIso8601String(),
+      'end_time': singaporeWallToUtc(_end!).toIso8601String(),
       'capacity': cap,
       'status': _status,
     };
@@ -423,7 +440,7 @@ class _AddEventPageState extends State<AddEventPage> {
                       child: OutlinedButton.icon(
                         onPressed: _pickStart,
                         icon: const Icon(Icons.schedule, size: 18),
-                        label: Text('Start: ${_formatDateTime(_start)}'),
+                        label: Text('Start: ${formatSingaporeWallLabel(_start)}'),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -431,10 +448,17 @@ class _AddEventPageState extends State<AddEventPage> {
                       child: OutlinedButton.icon(
                         onPressed: _pickEnd,
                         icon: const Icon(Icons.schedule, size: 18),
-                        label: Text('End: ${_formatDateTime(_end)}'),
+                        label: Text('End: ${formatSingaporeWallLabel(_end)}'),
                       ),
                     ),
                   ],
+                ),
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Text(
+                    'Start and end times are in Singapore (SGT).',
+                    style: TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Row(
