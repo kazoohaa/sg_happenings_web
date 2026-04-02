@@ -8,6 +8,7 @@ import '../../pages/categories/categories_page.dart';
 import '../../pages/dashboard/dashboard_page.dart';
 import '../../pages/event_poster_history/event_poster_history.dart';
 import '../../pages/event_poster_management/event_poster_management.dart';
+import '../../pages/events_verification_history/events_verification_history_page.dart';
 import '../../pages/events_verification/events_verification_page.dart';
 import '../../pages/events/events_page.dart';
 import '../../pages/login/login_page.dart';
@@ -59,6 +60,12 @@ class AppRouter {
         path: Routes.eventsVerification,
         pageBuilder: (context, state) => const NoTransitionPage(
           child: EventsVerificationPage(),
+        ),
+      ),
+      GoRoute(
+        path: Routes.eventsVerificationHistory,
+        pageBuilder: (context, state) => const NoTransitionPage(
+          child: EventsVerificationHistoryPage(),
         ),
       ),
       GoRoute(

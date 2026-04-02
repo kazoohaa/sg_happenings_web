@@ -64,7 +64,7 @@ class Event(Base):
     end_datetime = Column(DateTime, nullable=False)
 
     capacity = Column(Integer, nullable=False)
-    status = Column(String, nullable=False, default="Pending")
+    status = Column(String, nullable=False, default="Published")
 
     created_on = Column(DateTime, default=datetime.utcnow)
     updated_on = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

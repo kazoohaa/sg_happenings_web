@@ -1,3 +1,5 @@
+from typing import Optional
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -6,6 +8,27 @@ from app.models import Event, User, Category
 from app.schemas import EventCreate, EventReplace, EventStatusUpdate
 
 router = APIRouter(prefix="/events", tags=["events"])
+
+_ALLOWED_EVENT_STATUSES = frozenset({"published", "cancelled", "completed"})
+
+
+def _normalize_event_status(raw: Optional[str], *, default: Optional[str] = "published") -> str:
+    """Validate and store as Title case (Published, Cancelled, Completed)."""
+    s = (raw or "").strip()
+    if not s:
+        if default is None:
+            raise HTTPException(
+                status_code=400,
+                detail="status must be one of: published, cancelled, completed",
+            )
+        s = default
+    n = s.lower()
+    if n not in _ALLOWED_EVENT_STATUSES:
+        raise HTTPException(
+            status_code=400,
+            detail="status must be one of: published, cancelled, completed",
+        )
+    return n.capitalize()
 
 @router.get("")
 def list_events(db: Session = Depends(get_db)):
@@ -79,7 +102,7 @@ def create_event(req: EventCreate, db: Session = Depends(get_db)):
         start_datetime=req.start_time,
         end_datetime=req.end_time,
         capacity=req.capacity,
-        status=req.status.strip() if req.status else "Pending",
+        status=_normalize_event_status(req.status, default="published"),
     )
     db.add(event)
     db.commit()
@@ -156,7 +179,7 @@ def replace_event(event_id: str, req: EventReplace, db: Session = Depends(get_db
     event.start_datetime = req.start_time
     event.end_datetime = req.end_time
     event.capacity = req.capacity
-    event.status = req.status.strip() if req.status else "Pending"
+    event.status = _normalize_event_status(req.status, default="published")
 
     db.commit()
     db.refresh(event)
@@ -202,13 +225,7 @@ def update_event_status(event_id: str, req: EventStatusUpdate, db: Session = Dep
     if not status:
         raise HTTPException(status_code=400, detail="Status is required")
 
-    allowed = {"pending", "approved", "rejected"}
-    normalized = status.lower()
-    if normalized not in allowed:
-        raise HTTPException(status_code=400, detail="Invalid status")
-
-    # Store with initial cap for readability
-    event.status = normalized.capitalize()
+    event.status = _normalize_event_status(req.status, default=None)
     db.commit()
     db.refresh(event)
     return {"ok": True, "event_id": event.eventID, "status": (event.status or "").lower()}

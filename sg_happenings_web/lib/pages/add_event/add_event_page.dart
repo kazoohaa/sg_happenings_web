@@ -39,11 +39,11 @@ class _AddEventPageState extends State<AddEventPage> {
 
   String? _posterId;
   String? _categoryId;
-  String _status = 'Pending';
+  String _status = 'Published';
   DateTime? _start;
   DateTime? _end;
 
-  static const _statuses = ['Pending', 'Approved', 'Rejected'];
+  static const _statuses = ['Published', 'Cancelled', 'Completed'];
 
   @override
   void initState() {
@@ -110,8 +110,16 @@ class _AddEventPageState extends State<AddEventPage> {
 
     final statusRaw = (e['status'] ?? '').toString().trim();
     if (statusRaw.isNotEmpty) {
-      final normalized = statusRaw[0].toUpperCase() + statusRaw.substring(1).toLowerCase();
-      if (_statuses.contains(normalized)) _status = normalized;
+      final lower = statusRaw.toLowerCase();
+      if (lower == 'published') {
+        _status = 'Published';
+      } else if (lower == 'cancelled') {
+        _status = 'Cancelled';
+      } else if (lower == 'completed') {
+        _status = 'Completed';
+      } else {
+        _status = 'Published';
+      }
     }
 
     final startIso = (e['start_time'] ?? '').toString();

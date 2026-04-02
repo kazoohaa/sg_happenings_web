@@ -18,6 +18,10 @@ def list_event_applications(
         None,
         description="Filter by reviewed_status (e.g. pending, approved, rejected). Omit for all.",
     ),
+    history_only: bool = Query(
+        False,
+        description="If true, only approved and rejected applications (newest reviewed first).",
+    ),
     db: Session = Depends(get_db),
 ):
     """
@@ -28,10 +32,17 @@ def list_event_applications(
         .join(User, EventApplication.eventPosterID == User.userID)
         .join(Category, EventApplication.categoryID == Category.categoryID)
     )
-    if reviewed_status and reviewed_status.strip():
+    if history_only:
+        q = q.filter(
+            func.lower(EventApplication.reviewed_status).in_(["approved", "rejected"])
+        )
+    elif reviewed_status and reviewed_status.strip():
         q = q.filter(func.lower(EventApplication.reviewed_status) == reviewed_status.strip().lower())
 
-    rows = q.order_by(EventApplication.created_on.asc()).all()
+    if history_only:
+        rows = q.order_by(EventApplication.reviewed_on.desc().nullslast()).all()
+    else:
+        rows = q.order_by(EventApplication.created_on.asc()).all()
 
     pending_count = (
         db.query(func.count(EventApplication.eventApplicationID))

@@ -68,7 +68,6 @@ class _MainAreaState extends State<_MainArea> {
     return t.startsWith('http://') || t.startsWith('https://');
   }
 
-  /// Avoids "Application ID-ID-01" when [rawId] already starts with `ID-`.
   String _applicationDialogTitle(String? rawId) {
     final t = (rawId ?? '').trim();
     if (t.isEmpty) return 'Application ID —';
@@ -314,17 +313,20 @@ class _MainAreaState extends State<_MainArea> {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 12),
                         OutlinedButton.icon(
-                          onPressed: () => context.push(Routes.events),
-                          icon: const Icon(Icons.history, size: 20),
+                          onPressed: () {
+                            context.push(Routes.eventsVerificationHistory);
+                          },
+                          icon: const Icon(Icons.history, size: 22),
                           label: const Text('History'),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: EventsVerificationPage._brandRed,
                             backgroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                            padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 25),
                             side: const BorderSide(color: EventsVerificationPage._brandRed, width: 1.5),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
                             textStyle: const TextStyle(
                               fontSize: EventsVerificationPage._uiFontSize,
                               fontWeight: FontWeight.w600,

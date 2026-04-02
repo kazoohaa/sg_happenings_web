@@ -37,6 +37,12 @@ class EventsPage extends StatelessWidget {
   }
 }
 
+String _eventStatusLabel(String? raw) {
+  final t = (raw ?? '').trim();
+  if (t.isEmpty) return '—';
+  return t[0].toUpperCase() + t.substring(1).toLowerCase();
+}
+
 class _EventsListMainArea extends StatefulWidget {
   const _EventsListMainArea();
 
@@ -207,7 +213,7 @@ class _EventsListMainAreaState extends State<_EventsListMainArea> {
                                 field('Start Time', startT),
                                 field('End Time', endT),
                                 field('Capacity', s('capacity')),
-                                field('Status', s('status')),
+                                field('Status', _eventStatusLabel(s('status'))),
                                 field('Created At', createdT),
                                 field('Updated At', updatedT),
                               ],
@@ -852,7 +858,7 @@ class _EventsTable extends StatelessWidget {
             _Cell(_formatDateTime((r['start_time'] ?? '').toString()), onTap: () => onOpenDetails(r)),
             _Cell(_formatDateTime((r['end_time'] ?? '').toString()), onTap: () => onOpenDetails(r)),
             _Cell(r['capacity']?.toString() ?? '', onTap: () => onOpenDetails(r)),
-            _Cell((r['status'] ?? '').toString(), onTap: () => onOpenDetails(r)),
+            _Cell(_eventStatusLabel(r['status']?.toString()), onTap: () => onOpenDetails(r)),
             _Cell(_formatDateTime((r['created_at'] ?? '').toString()), onTap: () => onOpenDetails(r)),
             _EventActionsCell(
               eventId: (r['event_id'] ?? '').toString(),

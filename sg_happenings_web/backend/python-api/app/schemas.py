@@ -55,7 +55,7 @@ class EventCreate(BaseModel):
     start_time: datetime
     end_time: datetime
     capacity: int = Field(gt=0)
-    status: str = "Pending"
+    status: str = "Published"
 
 
 class EventReplace(BaseModel):
@@ -71,7 +71,7 @@ class EventReplace(BaseModel):
     start_time: datetime
     end_time: datetime
     capacity: int = Field(gt=0)
-    status: str = "Pending"
+    status: str = "Published"
 
 
 class EventStatusUpdate(BaseModel):
