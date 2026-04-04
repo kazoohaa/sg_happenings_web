@@ -1,9 +1,13 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
-from app.routers import auth, events, categories, users, event_posters, dashboard, event_applications
+from app.routers import auth, events, categories, users, event_posters, dashboard, event_applications, uploads
+from app.upload_paths import UPLOAD_EVENT_MEDIA_DIR
 
 app = FastAPI(title="SG Happenings API")
+
+UPLOAD_EVENT_MEDIA_DIR.mkdir(parents=True, exist_ok=True)
 
 app.add_middleware(
     CORSMiddleware,
@@ -20,6 +24,13 @@ app.include_router(users.router)
 app.include_router(event_posters.router)
 app.include_router(dashboard.router)
 app.include_router(event_applications.router)
+app.include_router(uploads.router)
+
+app.mount(
+    "/static/event_media",
+    StaticFiles(directory=str(UPLOAD_EVENT_MEDIA_DIR)),
+    name="event_media_static",
+)
 
 
 @app.get("/health")

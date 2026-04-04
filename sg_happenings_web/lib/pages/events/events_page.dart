@@ -646,6 +646,9 @@ class _EventsListMainAreaState extends State<_EventsListMainArea> {
                                       'status': (m['status'] ?? '').toString(),
                                       'created_at': (m['created_at'] ?? '').toString(),
                                       'updated_at': (m['updated_at'] ?? '').toString(),
+                                      'media_urls': m['media_urls'] is List
+                                          ? List<dynamic>.from(m['media_urls'] as List)
+                                          : <dynamic>[],
                                     };
                                   }).toList()
                                     ..sort(

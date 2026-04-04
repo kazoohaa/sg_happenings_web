@@ -56,6 +56,7 @@ class EventCreate(BaseModel):
     end_time: datetime
     capacity: int = Field(gt=0)
     status: str = "Published"
+    media_urls: list[str] = Field(default_factory=list)
 
 
 class EventReplace(BaseModel):
@@ -72,6 +73,7 @@ class EventReplace(BaseModel):
     end_time: datetime
     capacity: int = Field(gt=0)
     status: str = "Published"
+    media_urls: list[str] = Field(default_factory=list)
 
 
 class EventStatusUpdate(BaseModel):

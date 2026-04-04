@@ -1,3 +1,5 @@
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../components/app_sidebar.dart';
@@ -24,6 +26,11 @@ class AddEventPage extends StatefulWidget {
 class _AddEventPageState extends State<AddEventPage> {
   static const Color _brandRed = Color(0xFFFD4A3A);
   static const Color _contentBg = Color(0xFFF6F7FA);
+  /// Thumbnail card (matches design references).
+  static const Color _thumbSurface = Color(0xFFF2F4F7);
+  static const Color _thumbIcon = Color(0xFF98A2B3);
+  static const Color _thumbRemove = Color(0xFF475467);
+  static const Color _galleryBorder = Color(0xFFBFDBFE);
 
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
@@ -32,6 +39,12 @@ class _AddEventPageState extends State<AddEventPage> {
   final _latController = TextEditingController();
   final _lngController = TextEditingController();
   final _capacityController = TextEditingController(text: '50');
+
+  /// Public URLs for `event_media` (from upload API or legacy pasted URLs).
+  List<TextEditingController> _mediaUrlControllers = [];
+
+  /// Slot index currently uploading a file to the API.
+  int? _uploadingMediaIndex;
 
   List<Map<String, dynamic>> _users = [];
   List<Map<String, dynamic>> _categories = [];
@@ -61,6 +74,9 @@ class _AddEventPageState extends State<AddEventPage> {
     _latController.dispose();
     _lngController.dispose();
     _capacityController.dispose();
+    for (final c in _mediaUrlControllers) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -129,6 +145,23 @@ class _AddEventPageState extends State<AddEventPage> {
     if (utcS != null) _start = utcToSingaporeWallForPicker(utcS);
     final utcE = parseUtcInstant(endIso);
     if (utcE != null) _end = utcToSingaporeWallForPicker(utcE);
+
+    _hydrateMediaUrls(e['media_urls']);
+  }
+
+  void _hydrateMediaUrls(dynamic raw) {
+    for (final c in _mediaUrlControllers) {
+      c.dispose();
+    }
+    _mediaUrlControllers = [];
+    if (raw is List) {
+      for (final x in raw) {
+        final s = x.toString().trim();
+        if (s.isNotEmpty) {
+          _mediaUrlControllers.add(TextEditingController(text: s));
+        }
+      }
+    }
   }
 
   Future<void> _pickStart() async {
@@ -272,6 +305,8 @@ class _AddEventPageState extends State<AddEventPage> {
     if (lng != null) {
       body['longitude'] = lng;
     }
+    body['media_urls'] =
+        _mediaUrlControllers.map((c) => c.text.trim()).where((s) => s.isNotEmpty).toList();
 
     try {
       if (_isEdit) {
@@ -294,6 +329,405 @@ class _AddEventPageState extends State<AddEventPage> {
         ),
       );
     }
+  }
+
+  bool _uploadBusy() => _uploadingMediaIndex != null;
+
+  bool _isLikelyVideoUrl(String url) {
+    final path = url.split('?').first.toLowerCase();
+    return path.endsWith('.mp4') || path.endsWith('.webm') || path.endsWith('.mov');
+  }
+
+  String _shortFileLabel(String url) {
+    try {
+      final u = Uri.parse(url);
+      final seg = u.pathSegments.isNotEmpty ? u.pathSegments.last : url;
+      return seg.length > 40 ? '${seg.substring(0, 37)}...' : seg;
+    } catch (_) {
+      return url;
+    }
+  }
+
+  void _discardAppendedEmptySlotIfNeeded(bool appendedNewSlot, int index) {
+    if (!appendedNewSlot) return;
+    if (index < 0 || index >= _mediaUrlControllers.length) return;
+    if (_mediaUrlControllers[index].text.trim().isNotEmpty) return;
+    _mediaUrlControllers[index].dispose();
+    _mediaUrlControllers.removeAt(index);
+  }
+
+  Future<void> _pickAndUpload({int? existingSlotIndex}) async {
+    final appendedNewSlot = existingSlotIndex == null;
+    final int index;
+    if (existingSlotIndex != null) {
+      index = existingSlotIndex;
+    } else {
+      setState(() => _mediaUrlControllers.add(TextEditingController()));
+      index = _mediaUrlControllers.length - 1;
+    }
+
+    setState(() => _uploadingMediaIndex = index);
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'mp4', 'webm', 'mov'],
+        withData: true,
+      );
+      if (result == null || result.files.isEmpty) {
+        if (!mounted) return;
+        setState(() {
+          _uploadingMediaIndex = null;
+          _discardAppendedEmptySlotIfNeeded(appendedNewSlot, index);
+        });
+        return;
+      }
+      final file = result.files.single;
+      final bytes = file.bytes;
+      if (bytes == null) {
+        if (!mounted) return;
+        setState(() {
+          _uploadingMediaIndex = null;
+          _discardAppendedEmptySlotIfNeeded(appendedNewSlot, index);
+        });
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Could not read file (try a smaller file)'),
+              backgroundColor: _brandRed,
+            ),
+          );
+        }
+        return;
+      }
+      final res = await ApiService.uploadEventMedia(bytes, file.name);
+      final url = (res['url'] ?? '').toString();
+      if (url.isEmpty) {
+        throw Exception('Upload did not return a URL');
+      }
+      if (!mounted) return;
+      setState(() {
+        _mediaUrlControllers[index].text = url;
+        _uploadingMediaIndex = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _uploadingMediaIndex = null;
+        _discardAppendedEmptySlotIfNeeded(appendedNewSlot, index);
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: _brandRed,
+        ),
+      );
+    }
+  }
+
+  void _removeMediaSlot(int i) {
+    setState(() {
+      _mediaUrlControllers[i].dispose();
+      _mediaUrlControllers.removeAt(i);
+    });
+  }
+
+  void _openImageFullscreen(BuildContext context, String imageUrl) {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierColor: Colors.black.withValues(alpha: 0.92),
+      builder: (ctx) {
+        final topPad = MediaQuery.paddingOf(ctx).top;
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: EdgeInsets.zero,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Center(
+                child: InteractiveViewer(
+                  minScale: 0.5,
+                  maxScale: 4,
+                  child: Image.network(
+                    imageUrl,
+                    fit: BoxFit.contain,
+                    webHtmlElementStrategy:
+                        kIsWeb ? WebHtmlElementStrategy.prefer : WebHtmlElementStrategy.never,
+                    loadingBuilder: (context, child, loadingProgress) {
+                      if (loadingProgress == null) return child;
+                      return const SizedBox(
+                        width: 120,
+                        height: 120,
+                        child: Center(child: CircularProgressIndicator(color: Colors.white)),
+                      );
+                    },
+                    errorBuilder: (_, __, ___) => const Padding(
+                      padding: EdgeInsets.all(32),
+                      child: Icon(Icons.image_outlined, color: Colors.white54, size: 64),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: topPad + 8,
+                right: 8,
+                child: IconButton.filled(
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.black54,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  icon: const Icon(Icons.close),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showVideoInfoDialog(BuildContext context, String url) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Video'),
+        content: Text(
+          'Preview for video files is not shown here. The file is saved as:\n\n${_shortFileLabel(url)}',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
+        ],
+      ),
+    );
+  }
+
+  Widget _thumbIdleSurface() {
+    return const ColoredBox(
+      color: _thumbSurface,
+      child: Center(
+        child: Icon(Icons.image_outlined, size: 38, color: _thumbIcon),
+      ),
+    );
+  }
+
+  Widget _buildGalleryNetworkImage(String url, double thumb, BuildContext context) {
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final cacheSide = (thumb * dpr).round().clamp(1, 2048);
+    return Image.network(
+      url,
+      fit: BoxFit.cover,
+      width: thumb,
+      height: thumb,
+      gaplessPlayback: true,
+      cacheWidth: cacheSide,
+      cacheHeight: cacheSide,
+      webHtmlElementStrategy:
+          kIsWeb ? WebHtmlElementStrategy.prefer : WebHtmlElementStrategy.never,
+      loadingBuilder: (context, child, loadingProgress) {
+        if (loadingProgress == null) return child;
+        return _thumbIdleSurface();
+      },
+      errorBuilder: (_, __, ___) => _thumbIdleSurface(),
+    );
+  }
+
+  Widget _buildGalleryThumb(
+    BuildContext context,
+    int i,
+    String url,
+    bool uploading,
+    bool globalBusy,
+  ) {
+    final video = url.isNotEmpty && _isLikelyVideoUrl(url);
+    const thumb = 104.0;
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          elevation: 0,
+          shadowColor: Colors.transparent,
+          child: InkWell(
+            onTap: uploading || url.isEmpty
+                ? null
+                : () {
+                    if (video) {
+                      _showVideoInfoDialog(context, url);
+                    } else {
+                      _openImageFullscreen(context, url);
+                    }
+                  },
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              width: thumb,
+              height: thumb,
+              decoration: BoxDecoration(
+                color: _thumbSurface,
+                borderRadius: BorderRadius.circular(10),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x14000000),
+                    blurRadius: 10,
+                    offset: Offset(0, 3),
+                  ),
+                ],
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: uploading
+                  ? const ColoredBox(
+                      color: _thumbSurface,
+                      child: Center(
+                        child: SizedBox(
+                          width: 28,
+                          height: 28,
+                          child: CircularProgressIndicator(
+                            color: _brandRed,
+                            strokeWidth: 2.2,
+                          ),
+                        ),
+                      ),
+                    )
+                  : video
+                      ? const ColoredBox(
+                          color: _thumbSurface,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.videocam_outlined, size: 34, color: _thumbIcon),
+                              SizedBox(height: 4),
+                              Text(
+                                'Video',
+                                style: TextStyle(fontSize: 11, color: _thumbIcon, fontWeight: FontWeight.w500),
+                              ),
+                            ],
+                          ),
+                        )
+                      : _buildGalleryNetworkImage(url, thumb, context),
+            ),
+          ),
+        ),
+        Positioned(
+          top: -5,
+          right: -5,
+          child: Material(
+            color: _thumbRemove,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            elevation: 2,
+            shadowColor: Colors.black26,
+            child: InkWell(
+              onTap: globalBusy ? null : () => _removeMediaSlot(i),
+              customBorder: const CircleBorder(),
+              child: const SizedBox(
+                width: 26,
+                height: 26,
+                child: Icon(Icons.close, size: 15, color: Colors.white),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildGalleryInner(BuildContext context) {
+    final globalBusy = _uploadBusy();
+    final tiles = <Widget>[];
+    for (var i = 0; i < _mediaUrlControllers.length; i++) {
+      final url = _mediaUrlControllers[i].text.trim();
+      final uploading = _uploadingMediaIndex == i;
+      if (url.isEmpty && !uploading) continue;
+      tiles.add(_buildGalleryThumb(context, i, url, uploading, globalBusy));
+    }
+
+    if (tiles.isEmpty) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.photo_library_outlined, size: 48, color: Color(0xFF93C5FD)),
+              SizedBox(height: 12),
+              Text(
+                'No files yet',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Color(0xFF6B7280)),
+              ),
+              SizedBox(height: 4),
+              Text(
+                'Use the button below to add images or videos',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, color: Color(0xFF9CA3AF)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Wrap(
+      spacing: 12,
+      runSpacing: 12,
+      alignment: WrapAlignment.start,
+      crossAxisAlignment: WrapCrossAlignment.start,
+      children: tiles,
+    );
+  }
+
+  Widget _buildEventMediaSection(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Event media (optional)',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF374151),
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Upload images or videos. Tap an image to view full size. Use ✕ on a thumbnail to remove it before saving.',
+          style: TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          width: double.infinity,
+          constraints: const BoxConstraints(minHeight: 168),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: _galleryBorder, width: 1.5),
+          ),
+          child: _buildGalleryInner(context),
+        ),
+        const SizedBox(height: 20),
+        const Text(
+          'Upload Image / Video',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF111827),
+          ),
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: _uploadBusy() ? null : () => _pickAndUpload(),
+          icon: const Icon(Icons.upload_rounded, size: 20, color: _brandRed),
+          label: const Text('Upload Image / Video'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: const Color(0xFF111827),
+            side: const BorderSide(color: _brandRed),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _buildFormCard(BuildContext context) {
@@ -340,7 +774,7 @@ class _AddEventPageState extends State<AddEventPage> {
                 ),
                 const SizedBox(height: 24),
                 DropdownButtonFormField<String>(
-                  value: _posterId,
+                  initialValue: _posterId,
                   decoration: const InputDecoration(
                     labelText: 'Event poster *',
                     border: OutlineInputBorder(),
@@ -361,7 +795,7 @@ class _AddEventPageState extends State<AddEventPage> {
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
-                  value: _categoryId,
+                  initialValue: _categoryId,
                   decoration: const InputDecoration(
                     labelText: 'Category *',
                     border: OutlineInputBorder(),
@@ -482,7 +916,7 @@ class _AddEventPageState extends State<AddEventPage> {
                     const SizedBox(width: 16),
                     Expanded(
                       child: DropdownButtonFormField<String>(
-                        value: _status,
+                        initialValue: _status,
                         decoration: const InputDecoration(
                           labelText: 'Status',
                           border: OutlineInputBorder(),
@@ -497,6 +931,8 @@ class _AddEventPageState extends State<AddEventPage> {
                     ),
                   ],
                 ),
+                const SizedBox(height: 24),
+                _buildEventMediaSection(context),
                 const SizedBox(height: 32),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,

@@ -122,6 +122,22 @@ class ApiService {
     );
     return _handleResponse(response);
   }
+
+  /// Upload one image or video to `/uploads/event-media`; returns `{ "url": "..." }`.
+  static Future<Map<String, dynamic>> uploadEventMedia(List<int> bytes, String filename) async {
+    final uri = _buildUri('/uploads/event-media');
+    final request = http.MultipartRequest('POST', uri);
+    request.files.add(
+      http.MultipartFile.fromBytes(
+        'file',
+        bytes,
+        filename: filename,
+      ),
+    );
+    final streamed = await request.send();
+    final response = await http.Response.fromStream(streamed);
+    return _handleResponse(response);
+  }
 }
 
 

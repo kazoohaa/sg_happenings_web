@@ -1,3 +1,4 @@
+from collections import defaultdict
 from datetime import datetime
 from typing import Optional
 
@@ -6,7 +7,8 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.datetime_util import isoformat_utc_z
-from app.models import Event, User, Category
+from app.media_storage_cleanup import try_delete_managed_stored_url
+from app.models import Event, EventMedia, User, Category
 from app.schemas import EventCreate, EventReplace, EventStatusUpdate
 
 router = APIRouter(prefix="/events", tags=["events"])
@@ -47,6 +49,36 @@ def _normalize_event_status(raw: Optional[str], *, default: Optional[str] = "pub
         )
     return n.capitalize()
 
+
+def _media_urls_for_event(db: Session, event_id: str) -> list[str]:
+    rows = (
+        db.query(EventMedia)
+        .filter(EventMedia.eventID == event_id)
+        .order_by(EventMedia.eventMediaID.asc())
+        .all()
+    )
+    return [m.mediaURL for m in rows]
+
+
+def _replace_event_media(db: Session, event_id: str, urls: list[str]) -> None:
+    old_urls = _media_urls_for_event(db, event_id)
+    new_set = {(raw or "").strip() for raw in (urls or []) if (raw or "").strip()}
+    for u in old_urls:
+        s = (u or "").strip()
+        if s and s not in new_set:
+            try_delete_managed_stored_url(s)
+
+    db.query(EventMedia).filter(EventMedia.eventID == event_id).delete(synchronize_session=False)
+    i = 0
+    for raw in urls or []:
+        u = (raw or "").strip()
+        if not u:
+            continue
+        i += 1
+        mid = f"{event_id}-M-{i:02d}"
+        db.add(EventMedia(eventMediaID=mid, eventID=event_id, mediaURL=u))
+
+
 @router.get("")
 def list_events(db: Session = Depends(get_db)):
     """List all events with poster name and category name resolved."""
@@ -57,6 +89,17 @@ def list_events(db: Session = Depends(get_db)):
         .order_by(Event.eventID.asc())
         .all()
     )
+
+    eids = [e.eventID for e, _, _ in rows]
+    media_map: dict[str, list[str]] = defaultdict(list)
+    if eids:
+        for m in (
+            db.query(EventMedia)
+            .filter(EventMedia.eventID.in_(eids))
+            .order_by(EventMedia.eventMediaID.asc())
+            .all()
+        ):
+            media_map[m.eventID].append(m.mediaURL)
 
     out = []
     for e, poster, category in rows:
@@ -85,6 +128,7 @@ def list_events(db: Session = Depends(get_db)):
                 # Keep these keys for UI compatibility.
                 "created_at": created_at,
                 "updated_at": updated_at,
+                "media_urls": media_map.get(e.eventID, []),
             }
         )
 
@@ -122,6 +166,8 @@ def create_event(req: EventCreate, db: Session = Depends(get_db)):
         status=_normalize_event_status(req.status, default="published"),
     )
     db.add(event)
+    db.flush()
+    _replace_event_media(db, event.eventID, req.media_urls)
     db.commit()
     db.refresh(event)
 
@@ -139,6 +185,7 @@ def create_event(req: EventCreate, db: Session = Depends(get_db)):
             "end_time": isoformat_utc_z(event.end_datetime),
             "capacity": event.capacity,
             "status": _effective_event_status_display(event.status, event.end_datetime),
+            "media_urls": _media_urls_for_event(db, event.eventID),
         }
     }
 
@@ -165,6 +212,7 @@ def get_event(event_id: str, db: Session = Depends(get_db)):
             "status": _effective_event_status_display(event.status, event.end_datetime),
             "created_at": isoformat_utc_z(event.created_on),
             "updated_at": isoformat_utc_z(event.updated_on),
+            "media_urls": _media_urls_for_event(db, event.eventID),
         }
     }
 
@@ -198,6 +246,7 @@ def replace_event(event_id: str, req: EventReplace, db: Session = Depends(get_db
     event.capacity = req.capacity
     event.status = _normalize_event_status(req.status, default="published")
 
+    _replace_event_media(db, event.eventID, req.media_urls)
     db.commit()
     db.refresh(event)
 
@@ -217,6 +266,7 @@ def replace_event(event_id: str, req: EventReplace, db: Session = Depends(get_db
             "status": _effective_event_status_display(event.status, event.end_datetime),
             "created_at": isoformat_utc_z(event.created_on),
             "updated_at": isoformat_utc_z(event.updated_on),
+            "media_urls": _media_urls_for_event(db, event.eventID),
         }
     }
 
@@ -226,6 +276,9 @@ def delete_event(event_id: str, db: Session = Depends(get_db)):
     event = db.query(Event).filter(Event.eventID == event_id).first()
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
+
+    for u in _media_urls_for_event(db, event_id):
+        try_delete_managed_stored_url((u or "").strip())
 
     db.delete(event)
     db.commit()

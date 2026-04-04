@@ -1,3 +1,6 @@
+# API local uploads (event images/videos)
+backend/python-api/uploads/
+
 # Miscellaneous
 *.class
 *.log

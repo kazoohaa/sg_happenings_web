@@ -106,16 +106,15 @@ class _MainAreaState extends State<_MainArea> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: 8),
-                  // Page title
                   Text(
                     _isEdit ? 'Edit User' : 'Add User',
                     style: const TextStyle(
-                      fontSize: 24,
+                      fontSize: 28,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF374151),
+                      color: Color(0xFF111827),
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
                   Expanded(
                     child: Container(
                       decoration: BoxDecoration(
@@ -123,7 +122,7 @@ class _MainAreaState extends State<_MainArea> {
                         borderRadius: BorderRadius.circular(12),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.04),
+                            color: Colors.black.withValues(alpha: 0.04),
                             blurRadius: 12,
                             offset: const Offset(0, 6),
                           ),
@@ -158,18 +157,18 @@ class _MainAreaState extends State<_MainArea> {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 32),
-                              // Form fields
+                              const SizedBox(height: 24),
                               Expanded(
                                 child: SingleChildScrollView(
                                   child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
                                     children: [
-                                      // Name field
-                                      _FormField(
-                                        label: 'Name',
-                                        isRequired: true,
+                                      TextFormField(
                                         controller: _nameController,
-                                        hintText: 'Enter Name',
+                                        decoration: const InputDecoration(
+                                          labelText: 'Name *',
+                                          border: OutlineInputBorder(),
+                                        ),
                                         validator: (value) {
                                           if (value == null || value.isEmpty) {
                                             return 'Please enter a name';
@@ -177,13 +176,14 @@ class _MainAreaState extends State<_MainArea> {
                                           return null;
                                         },
                                       ),
-                                      const SizedBox(height: 24),
-                                      _FormField(
-                                        label: 'Username',
-                                        isRequired: true,
+                                      const SizedBox(height: 16),
+                                      TextFormField(
                                         controller: _usernameController,
-                                        hintText: 'Enter Username',
                                         keyboardType: TextInputType.text,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Username *',
+                                          border: OutlineInputBorder(),
+                                        ),
                                         validator: (value) {
                                           if (value == null || value.trim().isEmpty) {
                                             return 'Please enter a username';
@@ -191,14 +191,14 @@ class _MainAreaState extends State<_MainArea> {
                                           return null;
                                         },
                                       ),
-                                      const SizedBox(height: 24),
-                                      // Email field
-                                      _FormField(
-                                        label: 'Email',
-                                        isRequired: true,
+                                      const SizedBox(height: 16),
+                                      TextFormField(
                                         controller: _emailController,
-                                        hintText: 'Enter Email',
                                         keyboardType: TextInputType.emailAddress,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Email *',
+                                          border: OutlineInputBorder(),
+                                        ),
                                         validator: (value) {
                                           if (value == null || value.isEmpty) {
                                             return 'Please enter an email';
@@ -210,18 +210,18 @@ class _MainAreaState extends State<_MainArea> {
                                           return null;
                                         },
                                       ),
-                                      const SizedBox(height: 24),
-                                      // User Role dropdown
-                                      _DropdownField(
-                                        label: 'User Role',
-                                        isRequired: true,
-                                        value: _selectedRole,
-                                        items: _userRoles,
-                                        hintText: 'Select Role',
+                                      const SizedBox(height: 16),
+                                      DropdownButtonFormField<String>(
+                                        initialValue: _selectedRole,
+                                        decoration: const InputDecoration(
+                                          labelText: 'User role *',
+                                          border: OutlineInputBorder(),
+                                        ),
+                                        items: _userRoles
+                                            .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                                            .toList(),
                                         onChanged: (value) {
-                                          setState(() {
-                                            _selectedRole = value;
-                                          });
+                                          setState(() => _selectedRole = value);
                                         },
                                         validator: (value) {
                                           if (value == null || value.isEmpty) {
@@ -230,18 +230,19 @@ class _MainAreaState extends State<_MainArea> {
                                           return null;
                                         },
                                       ),
-                                      const SizedBox(height: 24),
                                       if (_isEdit) ...[
-                                        _DropdownField(
-                                          label: 'Status',
-                                          isRequired: true,
-                                          value: _selectedStatus,
-                                          items: _userStatuses,
-                                          hintText: 'Select Status',
+                                        const SizedBox(height: 16),
+                                        DropdownButtonFormField<String>(
+                                          initialValue: _selectedStatus,
+                                          decoration: const InputDecoration(
+                                            labelText: 'Status *',
+                                            border: OutlineInputBorder(),
+                                          ),
+                                          items: _userStatuses
+                                              .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                                              .toList(),
                                           onChanged: (value) {
-                                            setState(() {
-                                              _selectedStatus = value;
-                                            });
+                                            setState(() => _selectedStatus = value);
                                           },
                                           validator: (value) {
                                             if (value == null || value.isEmpty) {
@@ -250,15 +251,16 @@ class _MainAreaState extends State<_MainArea> {
                                             return null;
                                           },
                                         ),
-                                        const SizedBox(height: 24),
                                       ],
-                                      // Password field (optional in edit)
-                                      _FormField(
-                                        label: 'Password',
-                                        isRequired: !_isEdit,
+                                      const SizedBox(height: 16),
+                                      TextFormField(
                                         controller: _passwordController,
-                                        hintText: _isEdit ? 'Leave blank to keep current' : 'Enter Password',
-                                        isPassword: true,
+                                        obscureText: true,
+                                        decoration: InputDecoration(
+                                          labelText: _isEdit ? 'Password (optional)' : 'Password *',
+                                          border: const OutlineInputBorder(),
+                                          hintText: _isEdit ? 'Leave blank to keep current' : null,
+                                        ),
                                         validator: (value) {
                                           if (!_isEdit && (value == null || value.isEmpty)) {
                                             return 'Please enter a password';
@@ -281,18 +283,12 @@ class _MainAreaState extends State<_MainArea> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.end,
                                 children: [
-                                  OutlinedButton(
+                                  TextButton(
                                     onPressed: () {
-                                      Navigator.pop(context);
+                                      if (context.canPop()) {
+                                        context.pop();
+                                      }
                                     },
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: const Color(0xFF6B7280),
-                                      side: const BorderSide(color: Color(0xFFD1D5DB)),
-                                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                    ),
                                     child: const Text('Cancel'),
                                   ),
                                   const SizedBox(width: 12),
@@ -377,150 +373,5 @@ class _MainAreaState extends State<_MainArea> {
         ),
       );
     }
-  }
-}
-
-class _FormField extends StatelessWidget {
-  final String label;
-  final bool isRequired;
-  final TextEditingController controller;
-  final String hintText;
-  final TextInputType? keyboardType;
-  final bool isPassword;
-  final String? Function(String?)? validator;
-
-  const _FormField({
-    required this.label,
-    required this.isRequired,
-    required this.controller,
-    required this.hintText,
-    this.keyboardType,
-    this.isPassword = false,
-    this.validator,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          '$label${isRequired ? ' *' : ''}',
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: Color(0xFF374151),
-          ),
-        ),
-        const SizedBox(height: 8),
-        TextFormField(
-          controller: controller,
-          keyboardType: keyboardType,
-          obscureText: isPassword,
-          validator: validator,
-          decoration: InputDecoration(
-            hintText: hintText,
-            hintStyle: const TextStyle(
-              color: Color(0xFF9CA3AF),
-              fontSize: 14,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFD1D5DB)),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFD1D5DB)),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFFD4A3A)),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFEF4444)),
-            ),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _DropdownField extends StatelessWidget {
-  final String label;
-  final bool isRequired;
-  final String? value;
-  final List<String> items;
-  final String hintText;
-  final Function(String?)? onChanged;
-  final String? Function(String?)? validator;
-
-  const _DropdownField({
-    required this.label,
-    required this.isRequired,
-    required this.value,
-    required this.items,
-    required this.hintText,
-    required this.onChanged,
-    this.validator,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          '$label${isRequired ? ' *' : ''}',
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: Color(0xFF374151),
-          ),
-        ),
-        const SizedBox(height: 8),
-        DropdownButtonFormField<String>(
-          value: value,
-          items: items.map((String item) {
-            return DropdownMenuItem<String>(
-              value: item,
-              child: Text(item),
-            );
-          }).toList(),
-          onChanged: onChanged,
-          validator: validator,
-          decoration: InputDecoration(
-            hintText: hintText,
-            hintStyle: const TextStyle(
-              color: Color(0xFF9CA3AF),
-              fontSize: 14,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFD1D5DB)),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFD1D5DB)),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFFD4A3A)),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFEF4444)),
-            ),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            suffixIcon: const Icon(
-              Icons.keyboard_arrow_down,
-              color: Color(0xFF9CA3AF),
-            ),
-          ),
-        ),
-      ],
-    );
   }
 }
