@@ -5,6 +5,7 @@ import '../../components/app_sidebar.dart';
 import '../../components/app_top_bar.dart';
 import '../../components/empty_state.dart';
 import '../../core/datetime_singapore.dart';
+import '../../widgets/event_table_thumbnail.dart';
 import '../../core/router/routes.dart';
 import '../../services/api_service.dart';
 
@@ -607,7 +608,7 @@ class _EventsListMainAreaState extends State<_EventsListMainArea> {
                                                   primary: false,
                                                   physics: const ClampingScrollPhysics(),
                                                   child: ConstrainedBox(
-                                                    constraints: const BoxConstraints(minWidth: 2200),
+                                                    constraints: const BoxConstraints(minWidth: 2334),
                                                     child: _EventsTable(
                                                       rows: const [],
                                                       onEdit: (_) async {},
@@ -691,7 +692,7 @@ class _EventsListMainAreaState extends State<_EventsListMainArea> {
                                               primary: false,
                                               physics: const ClampingScrollPhysics(),
                                           child: ConstrainedBox(
-                                            constraints: const BoxConstraints(minWidth: 2200),
+                                            constraints: const BoxConstraints(minWidth: 2334),
                                                 child: _EventsTable(
                                                   rows: rows,
                                                   onEdit: (row) async {
@@ -809,18 +810,19 @@ class _EventsTable extends StatelessWidget {
         bottom: BorderSide(color: Color(0xFFE5E7EB)),
       ),
       columnWidths: const {
-        0: FixedColumnWidth(110),
-        1: FixedColumnWidth(260), // Title
-        2: FixedColumnWidth(340), // Description
-        3: FixedColumnWidth(180), // Poster Name
-        4: FixedColumnWidth(180), // Category Name
-        5: FixedColumnWidth(260), // Location
-        6: FixedColumnWidth(220), // Start Time
-        7: FixedColumnWidth(220), // End Time
-        8: FixedColumnWidth(120), // Capacity
-        9: FixedColumnWidth(130), // Status
-        10: FixedColumnWidth(190), // Created At
-        11: FixedColumnWidth(140), // Actions
+        0: FixedColumnWidth(130), // Preview + header
+        1: FixedColumnWidth(110),
+        2: FixedColumnWidth(260), // Title
+        3: FixedColumnWidth(340), // Description
+        4: FixedColumnWidth(180), // Poster Name
+        5: FixedColumnWidth(180), // Category Name
+        6: FixedColumnWidth(260), // Location
+        7: FixedColumnWidth(220), // Start Time
+        8: FixedColumnWidth(220), // End Time
+        9: FixedColumnWidth(120), // Capacity
+        10: FixedColumnWidth(130), // Status
+        11: FixedColumnWidth(190), // Created At
+        12: FixedColumnWidth(140), // Actions
       },
       children: [
         TableRow(
@@ -828,6 +830,7 @@ class _EventsTable extends StatelessWidget {
             color: Color(0xFFF9FAFB),
           ),
           children: const [
+            _HeaderCell('Preview'),
             _HeaderCell('Event ID'),
             _HeaderCell('Title'),
             _HeaderCell('Description'),
@@ -845,6 +848,10 @@ class _EventsTable extends StatelessWidget {
         ...rows.map((r) => TableRow(
           decoration: const BoxDecoration(),
           children: [
+            EventTableThumbnail(
+              imageUrl: firstImageUrlFromMediaList(r['media_urls']),
+              onTap: () => onOpenDetails(r),
+            ),
             _Cell(r['event_id']?.toString() ?? '', onTap: () => onOpenDetails(r)),
             _Cell(r['title']?.toString() ?? '', onTap: () => onOpenDetails(r)),
             _Cell(r['description']?.toString() ?? '', onTap: () => onOpenDetails(r)),

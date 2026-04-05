@@ -6,6 +6,7 @@ import '../../components/app_top_bar.dart';
 import '../../components/empty_state.dart';
 import '../../core/datetime_singapore.dart';
 import '../../core/router/routes.dart';
+import '../../widgets/event_table_thumbnail.dart';
 import '../../services/api_service.dart';
 
 class EventsVerificationPage extends StatelessWidget {
@@ -580,6 +581,7 @@ class _MainAreaState extends State<_MainArea> {
 
                           final rows = filtered.map<Map<String, String>>((m) {
                             return {
+                              'thumb_url': firstImageUrlFromMediaList(m['media_urls']) ?? '',
                               'id': (m['id'] ?? '').toString(),
                               'event_poster_name': (m['event_poster_name'] ?? '').toString(),
                               'category_name': (m['category_name'] ?? '').toString(),
@@ -622,13 +624,13 @@ class _MainAreaState extends State<_MainArea> {
                                       );
                                       _hScroll.jumpTo(next.toDouble());
                                     },
-                                    child: SingleChildScrollView(
+                                      child: SingleChildScrollView(
                                       controller: _hScroll,
                                       scrollDirection: Axis.horizontal,
                                       primary: false,
                                       physics: const ClampingScrollPhysics(),
                                       child: ConstrainedBox(
-                                        constraints: const BoxConstraints(minWidth: 1860),
+                                        constraints: const BoxConstraints(minWidth: 1994),
                                         child: _EventsVerificationTable(
                                           rows: rows,
                                           onOpenDetails: (row) => _openDetails(context, row),
@@ -677,7 +679,7 @@ class _MainAreaState extends State<_MainArea> {
                                           primary: false,
                                           physics: const ClampingScrollPhysics(),
                                           child: ConstrainedBox(
-                                            constraints: const BoxConstraints(minWidth: 1860),
+                                            constraints: const BoxConstraints(minWidth: 1994),
                                             child: _EventsVerificationTable(
                                               rows: const [],
                                               onOpenDetails: (_) {},
@@ -737,23 +739,25 @@ class _EventsVerificationTable extends StatelessWidget {
         bottom: BorderSide(color: Color(0xFFE5E7EB)),
       ),
       columnWidths: const {
-        0: FixedColumnWidth(180),
+        0: FixedColumnWidth(130),
         1: FixedColumnWidth(180),
-        2: FixedColumnWidth(160),
-        3: FixedColumnWidth(320),
-        4: FixedColumnWidth(360),
-        5: FixedColumnWidth(260),
-        6: FixedColumnWidth(220),
+        2: FixedColumnWidth(180),
+        3: FixedColumnWidth(160),
+        4: FixedColumnWidth(320),
+        5: FixedColumnWidth(360),
+        6: FixedColumnWidth(260),
         7: FixedColumnWidth(220),
-        8: FixedColumnWidth(140),
-        9: FixedColumnWidth(160),
-        10: FixedColumnWidth(190),
-        11: FixedColumnWidth(180),
+        8: FixedColumnWidth(220),
+        9: FixedColumnWidth(140),
+        10: FixedColumnWidth(160),
+        11: FixedColumnWidth(190),
+        12: FixedColumnWidth(180),
       },
       children: [
         TableRow(
           decoration: const BoxDecoration(color: Color(0xFFF9FAFB)),
           children: const [
+            _HeaderCell('Preview'),
             _HeaderCell('Event Application ID'),
             _HeaderCell('Event Poster'),
             _HeaderCell('Category'),
@@ -772,6 +776,10 @@ class _EventsVerificationTable extends StatelessWidget {
           (r) => TableRow(
             decoration: const BoxDecoration(),
             children: [
+              EventTableThumbnail(
+                imageUrl: r['thumb_url'],
+                onTap: () => onOpenDetails(r),
+              ),
               _TableCell(r['id'] ?? '', onTap: () => onOpenDetails(r)),
               _TableCell(r['event_poster_name'] ?? '', onTap: () => onOpenDetails(r)),
               _TableCell(r['category_name'] ?? '', onTap: () => onOpenDetails(r)),

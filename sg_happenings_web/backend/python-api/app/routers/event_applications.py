@@ -1,5 +1,6 @@
 """Event applications (submitted events pending admin review)."""
 
+from collections import defaultdict
 from datetime import datetime
 from typing import Optional
 
@@ -9,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.datetime_util import isoformat_utc_z
-from app.models import Category, Event, EventApplication, EventCategory, User
+from app.models import Category, Event, EventApplication, EventApplicationMedia, EventCategory, User
 from app.schemas import EventApplicationReview
 
 router = APIRouter(prefix="/event-applications", tags=["event-applications"])
@@ -50,6 +51,17 @@ def list_event_applications(
         rows = q.order_by(EventApplication.reviewed_on.desc().nullslast()).all()
     else:
         rows = q.order_by(EventApplication.created_on.asc()).all()
+
+    app_ids = [app_row.eventApplicationID for app_row, _, _ in rows]
+    media_map: dict[str, list[str]] = defaultdict(list)
+    if app_ids:
+        for m in (
+            db.query(EventApplicationMedia)
+            .filter(EventApplicationMedia.eventApplicationID.in_(app_ids))
+            .order_by(EventApplicationMedia.eventApplicationMediaID.asc())
+            .all()
+        ):
+            media_map[m.eventApplicationID].append(m.mediaURL)
 
     reviewer_ids = {
         (app_row.reviewed_by or "").strip()
@@ -97,6 +109,7 @@ def list_event_applications(
                 "reviewed_by": rid,
                 "reviewer_name": reviewer_name,
                 "admin_remarks": app_row.admin_remarks or "",
+                "media_urls": media_map.get(app_row.eventApplicationID, []),
             }
         )
 
