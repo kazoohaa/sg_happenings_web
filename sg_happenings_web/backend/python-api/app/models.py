@@ -46,6 +46,17 @@ class Category(Base):
     event_applications = relationship("EventApplication", back_populates="category")
 
 
+class EventCategory(Base):
+    """Many-to-many link between events and categories (order: primary = events.categoryID first)."""
+
+    __tablename__ = "event_category"
+
+    eventID = Column(String, ForeignKey("events.eventID", ondelete="CASCADE"), primary_key=True)
+    categoryID = Column(String, ForeignKey("categories.categoryID"), primary_key=True)
+
+    event = relationship("Event", back_populates="event_category_links")
+
+
 class Event(Base):
     __tablename__ = "events"
 
@@ -71,6 +82,11 @@ class Event(Base):
 
     event_poster = relationship("User", back_populates="events")
     category = relationship("Category", back_populates="events")
+    event_category_links = relationship(
+        "EventCategory",
+        back_populates="event",
+        cascade="all, delete-orphan",
+    )
     event_media = relationship("EventMedia", back_populates="event", cascade="all, delete-orphan")
 
 

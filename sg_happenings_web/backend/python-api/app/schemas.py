@@ -46,7 +46,8 @@ class CategoryReplace(BaseModel):
 
 class EventCreate(BaseModel):
     event_poster_id: str
-    category_id: str
+    category_id: str = ""
+    category_ids: list[str] = Field(default_factory=list)
     title: str
     description: str | None = None
     location: str
@@ -63,7 +64,8 @@ class EventReplace(BaseModel):
     """Full event update from admin UI."""
 
     event_poster_id: str
-    category_id: str
+    category_id: str = ""
+    category_ids: list[str] = Field(default_factory=list)
     title: str
     description: str | None = None
     location: str

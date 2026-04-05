@@ -635,6 +635,9 @@ class _EventsListMainAreaState extends State<_EventsListMainArea> {
                                       'event_id': (m['event_id'] ?? m['id'] ?? '').toString(),
                                       'event_poster_id': (m['event_poster_id'] ?? m['eventPosterID'] ?? '').toString(),
                                       'category_id': (m['category_id'] ?? m['categoryID'] ?? '').toString(),
+                                      'category_ids': m['category_ids'] is List
+                                          ? List<dynamic>.from(m['category_ids'] as List)
+                                          : <dynamic>[],
                                       'event_poster_name': (m['event_poster_name'] ?? '').toString(),
                                       'category_name': (m['category_name'] ?? '').toString(),
                                       'title': (m['title'] ?? '').toString(),

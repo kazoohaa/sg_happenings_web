@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:video_player/video_player.dart';
 import '../../components/app_sidebar.dart';
 import '../../components/app_top_bar.dart';
 import '../../core/datetime_singapore.dart';
@@ -52,7 +53,7 @@ class _AddEventPageState extends State<AddEventPage> {
   String? _lookupError;
 
   String? _posterId;
-  String? _categoryId;
+  final List<String> _selectedCategoryIds = [];
   String _status = 'Published';
   DateTime? _start;
   DateTime? _end;
@@ -121,9 +122,22 @@ class _AddEventPageState extends State<AddEventPage> {
     _capacityController.text = (e['capacity'] ?? '').toString().isEmpty ? '50' : (e['capacity'] ?? '').toString();
 
     final posterId = (e['event_poster_id'] ?? e['event_posterID'] ?? '').toString();
-    final categoryId = (e['category_id'] ?? e['categoryID'] ?? '').toString();
     if (posterId.isNotEmpty) _posterId = posterId;
-    if (categoryId.isNotEmpty) _categoryId = categoryId;
+
+    _selectedCategoryIds.clear();
+    final rawIds = e['category_ids'];
+    if (rawIds is List) {
+      for (final x in rawIds) {
+        final s = x.toString().trim();
+        if (s.isNotEmpty && !_selectedCategoryIds.contains(s)) {
+          _selectedCategoryIds.add(s);
+        }
+      }
+    }
+    if (_selectedCategoryIds.isEmpty) {
+      final categoryId = (e['category_id'] ?? e['categoryID'] ?? '').toString().trim();
+      if (categoryId.isNotEmpty) _selectedCategoryIds.add(categoryId);
+    }
 
     final statusRaw = (e['status'] ?? '').toString().trim();
     if (statusRaw.isNotEmpty) {
@@ -235,9 +249,9 @@ class _AddEventPageState extends State<AddEventPage> {
       );
       return;
     }
-    if (_categoryId == null) {
+    if (_selectedCategoryIds.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Select a category'), backgroundColor: _brandRed),
+        const SnackBar(content: Text('Select at least one category'), backgroundColor: _brandRed),
       );
       return;
     }
@@ -288,7 +302,7 @@ class _AddEventPageState extends State<AddEventPage> {
     final desc = _descriptionController.text.trim();
     final body = <String, dynamic>{
       'event_poster_id': _posterId,
-      'category_id': _categoryId,
+      'category_ids': List<String>.from(_selectedCategoryIds),
       'title': _titleController.text.trim(),
       'location': _locationController.text.trim(),
       'start_time': singaporeWallToUtc(_start!).toIso8601String(),
@@ -336,16 +350,6 @@ class _AddEventPageState extends State<AddEventPage> {
   bool _isLikelyVideoUrl(String url) {
     final path = url.split('?').first.toLowerCase();
     return path.endsWith('.mp4') || path.endsWith('.webm') || path.endsWith('.mov');
-  }
-
-  String _shortFileLabel(String url) {
-    try {
-      final u = Uri.parse(url);
-      final seg = u.pathSegments.isNotEmpty ? u.pathSegments.last : url;
-      return seg.length > 40 ? '${seg.substring(0, 37)}...' : seg;
-    } catch (_) {
-      return url;
-    }
   }
 
   void _discardAppendedEmptySlotIfNeeded(bool appendedNewSlot, int index) {
@@ -487,18 +491,12 @@ class _AddEventPageState extends State<AddEventPage> {
     );
   }
 
-  void _showVideoInfoDialog(BuildContext context, String url) {
+  void _openVideoDialog(BuildContext context, String videoUrl) {
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Video'),
-        content: Text(
-          'Preview for video files is not shown here. The file is saved as:\n\n${_shortFileLabel(url)}',
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
-        ],
-      ),
+      barrierDismissible: true,
+      barrierColor: Colors.black.withValues(alpha: 0.92),
+      builder: (ctx) => _EventVideoDialog(url: videoUrl),
     );
   }
 
@@ -555,7 +553,7 @@ class _AddEventPageState extends State<AddEventPage> {
                 ? null
                 : () {
                     if (video) {
-                      _showVideoInfoDialog(context, url);
+                      _openVideoDialog(context, url);
                     } else {
                       _openImageFullscreen(context, url);
                     }
@@ -794,25 +792,51 @@ class _AddEventPageState extends State<AddEventPage> {
                   onChanged: (v) => setState(() => _posterId = v),
                 ),
                 const SizedBox(height: 16),
-                DropdownButtonFormField<String>(
-                  initialValue: _categoryId,
-                  decoration: const InputDecoration(
-                    labelText: 'Category *',
-                    border: OutlineInputBorder(),
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Categories *',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF374151),
+                    ),
                   ),
-                  items: _categories
-                      .map(
-                        (c) => DropdownMenuItem<String>(
-                          value: (c['id'] ?? '').toString(),
-                          child: Text(
-                            '${c['name'] ?? c['id']}',
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      )
-                      .where((item) => item.value!.isNotEmpty)
-                      .toList(),
-                  onChanged: (v) => setState(() => _categoryId = v),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _categories.map((c) {
+                    final id = (c['id'] ?? '').toString();
+                    if (id.isEmpty) return const SizedBox.shrink();
+                    final name = '${c['name'] ?? c['id']}';
+                    final selected = _selectedCategoryIds.contains(id);
+                    return FilterChip(
+                      label: Text(name, overflow: TextOverflow.ellipsis),
+                      selected: selected,
+                      onSelected: (v) {
+                        setState(() {
+                          if (v) {
+                            if (!_selectedCategoryIds.contains(id)) {
+                              _selectedCategoryIds.add(id);
+                            }
+                          } else {
+                            _selectedCategoryIds.remove(id);
+                          }
+                        });
+                      },
+                      selectedColor: _brandRed.withValues(alpha: 0.18),
+                      checkmarkColor: _brandRed,
+                      labelStyle: TextStyle(
+                        color: selected ? const Color(0xFF111827) : const Color(0xFF6B7280),
+                        fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                      ),
+                      side: BorderSide(
+                        color: selected ? _brandRed : const Color(0xFFE5E7EB),
+                      ),
+                    );
+                  }).toList(),
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
@@ -1037,6 +1061,131 @@ class _AddEventPageState extends State<AddEventPage> {
                   ),
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Full-screen video preview for uploaded event media (network URL).
+class _EventVideoDialog extends StatefulWidget {
+  const _EventVideoDialog({required this.url});
+
+  final String url;
+
+  @override
+  State<_EventVideoDialog> createState() => _EventVideoDialogState();
+}
+
+class _EventVideoDialogState extends State<_EventVideoDialog> {
+  VideoPlayerController? _controller;
+  bool _loading = true;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final c = VideoPlayerController.networkUrl(Uri.parse(widget.url));
+    try {
+      await c.initialize();
+      if (!mounted) {
+        await c.dispose();
+        return;
+      }
+      c.addListener(() {
+        if (mounted) setState(() {});
+      });
+      setState(() {
+        _controller = c;
+        _loading = false;
+      });
+    } catch (_) {
+      await c.dispose();
+      if (mounted) {
+        setState(() {
+          _failed = true;
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final topPad = MediaQuery.paddingOf(context).top;
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: EdgeInsets.zero,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Center(
+            child: _loading
+                ? const CircularProgressIndicator(color: Colors.white)
+                : _failed || _controller == null
+                    ? const Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Text(
+                          'Could not play this video in the browser. The file is still saved if upload succeeded.',
+                          style: TextStyle(color: Colors.white70),
+                          textAlign: TextAlign.center,
+                        ),
+                      )
+                    : AspectRatio(
+                        aspectRatio: _controller!.value.aspectRatio,
+                        child: VideoPlayer(_controller!),
+                      ),
+          ),
+          if (!_loading && !_failed && _controller != null)
+            Positioned(
+              bottom: 32,
+              left: 0,
+              right: 0,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  IconButton.filled(
+                    style: IconButton.styleFrom(
+                      backgroundColor: Colors.black54,
+                      foregroundColor: Colors.white,
+                    ),
+                    iconSize: 36,
+                    onPressed: () {
+                      setState(() {
+                        if (_controller!.value.isPlaying) {
+                          _controller!.pause();
+                        } else {
+                          _controller!.play();
+                        }
+                      });
+                    },
+                    icon: Icon(_controller!.value.isPlaying ? Icons.pause : Icons.play_arrow),
+                  ),
+                ],
+              ),
+            ),
+          Positioned(
+            top: topPad + 8,
+            right: 8,
+            child: IconButton.filled(
+              style: IconButton.styleFrom(
+                backgroundColor: Colors.black54,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.of(context).pop(),
+              icon: const Icon(Icons.close),
             ),
           ),
         ],

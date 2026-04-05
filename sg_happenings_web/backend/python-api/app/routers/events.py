@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.datetime_util import isoformat_utc_z
 from app.media_storage_cleanup import try_delete_managed_stored_url
-from app.models import Event, EventMedia, User, Category
+from app.models import Event, EventCategory, EventMedia, User, Category
 from app.schemas import EventCreate, EventReplace, EventStatusUpdate
 
 router = APIRouter(prefix="/events", tags=["events"])
@@ -60,6 +60,59 @@ def _media_urls_for_event(db: Session, event_id: str) -> list[str]:
     return [m.mediaURL for m in rows]
 
 
+def _order_category_ids(primary: str | None, category_ids: list[str]) -> list[str]:
+    """Primary category first (matches events.categoryID), then remaining, deduped."""
+    seen: set[str] = set()
+    out: list[str] = []
+    for x in category_ids:
+        if x and x not in seen:
+            seen.add(x)
+            out.append(x)
+    if not out and primary:
+        return [primary]
+    if primary and primary in out:
+        return [primary] + [x for x in out if x != primary]
+    return out
+
+
+def _merged_category_ids(req: EventCreate | EventReplace) -> list[str]:
+    """Single category_id (legacy) plus category_ids; dedupe; primary = first in result."""
+    out: list[str] = []
+    seen: set[str] = set()
+    single = (getattr(req, "category_id", None) or "").strip()
+    if single:
+        seen.add(single)
+        out.append(single)
+    for x in getattr(req, "category_ids", None) or []:
+        s = (x or "").strip()
+        if s and s not in seen:
+            seen.add(s)
+            out.append(s)
+    if not out:
+        raise HTTPException(status_code=400, detail="At least one category is required")
+    return out
+
+
+def _validate_category_ids_exist(db: Session, category_ids: list[str]) -> None:
+    for cid in category_ids:
+        if not db.query(Category).filter(Category.categoryID == cid).first():
+            raise HTTPException(status_code=404, detail=f"Category not found: {cid}")
+
+
+def _sync_event_categories(db: Session, event_id: str, category_ids: list[str]) -> None:
+    db.query(EventCategory).filter(EventCategory.eventID == event_id).delete(synchronize_session=False)
+    for cid in category_ids:
+        db.add(EventCategory(eventID=event_id, categoryID=cid))
+
+
+def _ordered_category_ids_for_list(db: Session, event: Event) -> list[str]:
+    rows = db.query(EventCategory.categoryID).filter(EventCategory.eventID == event.eventID).all()
+    raw = [r[0] for r in rows]
+    if not raw and event.categoryID:
+        raw = [event.categoryID]
+    return _order_category_ids(event.categoryID, raw)
+
+
 def _replace_event_media(db: Session, event_id: str, urls: list[str]) -> None:
     old_urls = _media_urls_for_event(db, event_id)
     new_set = {(raw or "").strip() for raw in (urls or []) if (raw or "").strip()}
@@ -81,16 +134,15 @@ def _replace_event_media(db: Session, event_id: str, urls: list[str]) -> None:
 
 @router.get("")
 def list_events(db: Session = Depends(get_db)):
-    """List all events with poster name and category name resolved."""
+    """List all events with poster name and category names (supports multiple categories)."""
     rows = (
-        db.query(Event, User, Category)
+        db.query(Event, User)
         .join(User, Event.eventPosterID == User.userID)
-        .join(Category, Event.categoryID == Category.categoryID)
         .order_by(Event.eventID.asc())
         .all()
     )
 
-    eids = [e.eventID for e, _, _ in rows]
+    eids = [e.eventID for e, _ in rows]
     media_map: dict[str, list[str]] = defaultdict(list)
     if eids:
         for m in (
@@ -101,8 +153,28 @@ def list_events(db: Session = Depends(get_db)):
         ):
             media_map[m.eventID].append(m.mediaURL)
 
+    cat_by_event: dict[str, list[str]] = defaultdict(list)
+    if eids:
+        for ec in db.query(EventCategory).filter(EventCategory.eventID.in_(eids)).all():
+            cat_by_event[ec.eventID].append(ec.categoryID)
+
+    all_cat_ids: set[str] = set()
+    for e, _ in rows:
+        for cid in cat_by_event.get(e.eventID, []) or ([e.categoryID] if e.categoryID else []):
+            all_cat_ids.add(cid)
+
+    cat_name: dict[str, str] = {}
+    if all_cat_ids:
+        for c in db.query(Category).filter(Category.categoryID.in_(all_cat_ids)).all():
+            cat_name[c.categoryID] = c.name or ""
+
     out = []
-    for e, poster, category in rows:
+    for e, poster in rows:
+        raw = cat_by_event.get(e.eventID, [])
+        if not raw and e.categoryID:
+            raw = [e.categoryID]
+        cids = _order_category_ids(e.categoryID, raw)
+        cnames = [cat_name.get(cid, "") for cid in cids]
         status = _effective_event_status_display(e.status, e.end_datetime)
         start_time = isoformat_utc_z(e.start_datetime)
         end_time = isoformat_utc_z(e.end_datetime)
@@ -113,7 +185,9 @@ def list_events(db: Session = Depends(get_db)):
             {
                 "event_id": e.eventID,
                 "event_poster_id": e.eventPosterID,
-                "category_id": e.categoryID,
+                "category_id": cids[0] if cids else e.categoryID,
+                "category_ids": cids,
+                "category_names": cnames,
                 "title": e.title,
                 "description": e.description,
                 "location": e.location,
@@ -124,8 +198,7 @@ def list_events(db: Session = Depends(get_db)):
                 "capacity": e.capacity,
                 "status": status,
                 "event_poster_name": poster.name if poster else "",
-                "category_name": category.name if category else "",
-                # Keep these keys for UI compatibility.
+                "category_name": ", ".join(n for n in cnames if n) or "",
                 "created_at": created_at,
                 "updated_at": updated_at,
                 "media_urls": media_map.get(e.eventID, []),
@@ -142,9 +215,8 @@ def create_event(req: EventCreate, db: Session = Depends(get_db)):
     if not poster:
         raise HTTPException(status_code=404, detail="Event poster (user) not found")
 
-    category = db.query(Category).filter(Category.categoryID == req.category_id.strip()).first()
-    if not category:
-        raise HTTPException(status_code=404, detail="Category not found")
+    cat_ids = _merged_category_ids(req)
+    _validate_category_ids_exist(db, cat_ids)
 
     if req.end_time <= req.start_time:
         raise HTTPException(status_code=400, detail="End time must be after start time")
@@ -154,7 +226,7 @@ def create_event(req: EventCreate, db: Session = Depends(get_db)):
     event = Event(
         eventID=new_id,
         eventPosterID=req.event_poster_id.strip(),
-        categoryID=req.category_id.strip(),
+        categoryID=cat_ids[0],
         title=req.title.strip(),
         description=req.description.strip() if req.description else None,
         location=req.location.strip(),
@@ -167,15 +239,24 @@ def create_event(req: EventCreate, db: Session = Depends(get_db)):
     )
     db.add(event)
     db.flush()
+    _sync_event_categories(db, event.eventID, cat_ids)
     _replace_event_media(db, event.eventID, req.media_urls)
     db.commit()
     db.refresh(event)
+
+    cids = _ordered_category_ids_for_list(db, event)
+    cnames = []
+    for cid in cids:
+        cat = db.query(Category).filter(Category.categoryID == cid).first()
+        cnames.append(cat.name if cat else "")
 
     return {
         "event": {
             "event_id": event.eventID,
             "event_poster_id": event.eventPosterID,
             "category_id": event.categoryID,
+            "category_ids": cids,
+            "category_names": cnames,
             "title": event.title,
             "description": event.description,
             "location": event.location,
@@ -196,11 +277,19 @@ def get_event(event_id: str, db: Session = Depends(get_db)):
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
 
+    cids = _ordered_category_ids_for_list(db, event)
+    cnames = []
+    for cid in cids:
+        c = db.query(Category).filter(Category.categoryID == cid).first()
+        cnames.append(c.name if c else "")
+
     return {
         "event": {
             "event_id": event.eventID,
             "event_poster_id": event.eventPosterID,
             "category_id": event.categoryID,
+            "category_ids": cids,
+            "category_names": cnames,
             "title": event.title,
             "description": event.description,
             "location": event.location,
@@ -227,15 +316,14 @@ def replace_event(event_id: str, req: EventReplace, db: Session = Depends(get_db
     if not poster:
         raise HTTPException(status_code=404, detail="Event poster (user) not found")
 
-    category = db.query(Category).filter(Category.categoryID == req.category_id.strip()).first()
-    if not category:
-        raise HTTPException(status_code=404, detail="Category not found")
+    cat_ids = _merged_category_ids(req)
+    _validate_category_ids_exist(db, cat_ids)
 
     if req.end_time <= req.start_time:
         raise HTTPException(status_code=400, detail="End time must be after start time")
 
     event.eventPosterID = req.event_poster_id.strip()
-    event.categoryID = req.category_id.strip()
+    event.categoryID = cat_ids[0]
     event.title = req.title.strip()
     event.description = req.description.strip() if req.description else None
     event.location = req.location.strip()
@@ -246,15 +334,24 @@ def replace_event(event_id: str, req: EventReplace, db: Session = Depends(get_db
     event.capacity = req.capacity
     event.status = _normalize_event_status(req.status, default="published")
 
+    _sync_event_categories(db, event.eventID, cat_ids)
     _replace_event_media(db, event.eventID, req.media_urls)
     db.commit()
     db.refresh(event)
+
+    cids = _ordered_category_ids_for_list(db, event)
+    cnames = []
+    for cid in cids:
+        cat = db.query(Category).filter(Category.categoryID == cid).first()
+        cnames.append(cat.name if cat else "")
 
     return {
         "event": {
             "event_id": event.eventID,
             "event_poster_id": event.eventPosterID,
             "category_id": event.categoryID,
+            "category_ids": cids,
+            "category_names": cnames,
             "title": event.title,
             "description": event.description,
             "location": event.location,

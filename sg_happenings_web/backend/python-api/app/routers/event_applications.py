@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.datetime_util import isoformat_utc_z
-from app.models import Category, Event, EventApplication, User
+from app.models import Category, Event, EventApplication, EventCategory, User
 from app.schemas import EventApplicationReview
 
 router = APIRouter(prefix="/event-applications", tags=["event-applications"])
@@ -192,6 +192,8 @@ def review_event_application(
         status="Published",
     )
     db.add(event)
+    db.flush()
+    db.add(EventCategory(eventID=event.eventID, categoryID=app_row.categoryID))
 
     app_row.reviewed_status = "Approved"
     app_row.reviewed_on = now

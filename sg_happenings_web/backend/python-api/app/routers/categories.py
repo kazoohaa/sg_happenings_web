@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.schemas import CategoryCreate, CategoryReplace
 from app.database import get_db
-from app.models import Category, Event
+from app.models import Category, Event, EventCategory
 
 router = APIRouter(prefix="/categories", tags=["categories"])
 
@@ -104,11 +104,13 @@ def delete_category(category_id: str, db: Session = Depends(get_db)):
     if not category:
         raise HTTPException(status_code=404, detail="Category not found")
 
-    event_count = db.query(Event).filter(Event.categoryID == category_id).count()
-    if event_count:
+    eids_primary = {r[0] for r in db.query(Event.eventID).filter(Event.categoryID == category_id).all()}
+    eids_linked = {r[0] for r in db.query(EventCategory.eventID).filter(EventCategory.categoryID == category_id).all()}
+    n_events = len(eids_primary | eids_linked)
+    if n_events:
         raise HTTPException(
             status_code=409,
-            detail=f"Cannot delete category: {event_count} event(s) use this category. Reassign or delete those events first.",
+            detail=f"Cannot delete category: {n_events} event(s) use this category. Reassign or delete those events first.",
         )
 
     db.delete(category)
