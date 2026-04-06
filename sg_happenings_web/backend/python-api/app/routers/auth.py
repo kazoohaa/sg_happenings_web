@@ -31,8 +31,13 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
     if not user:
         raise HTTPException(status_code=401, detail="Invalid username or password")
 
-    # TODO: replace this with real hash check later
-    # For demo: accept any password for a valid username.
+    try:
+        ok = pwd_context.verify(req.password, user.password_hash)
+    except UnknownHashError:
+        ok = False
+    if not ok:
+        raise HTTPException(status_code=401, detail="Invalid username or password")
+
     created_on = user.created_on.strftime("%d %B") if user.created_on else None
     user_out = {
         "id": user.userID,
