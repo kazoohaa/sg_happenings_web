@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.routers import auth, events, categories, users, event_posters, dashboard, event_applications, uploads
+from app.routers import auth, events, categories, users, event_posters, dashboard, event_applications, uploads, event_poster
 from app.upload_paths import UPLOAD_EVENT_MEDIA_DIR
 
 app = FastAPI(title="SG Happenings API")
@@ -24,6 +24,7 @@ app.include_router(users.router)
 app.include_router(event_posters.router)
 app.include_router(dashboard.router)
 app.include_router(event_applications.router)
+app.include_router(event_poster.router)
 app.include_router(uploads.router)
 
 app.mount(

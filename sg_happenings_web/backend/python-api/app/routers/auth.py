@@ -10,6 +10,7 @@ from app.config import SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES
 from app.schemas import LoginRequest, RegisterRequest
 from app.database import get_db
 from app.models import User
+from app.user_response import user_public_dict
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -38,17 +39,14 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
     if not ok:
         raise HTTPException(status_code=401, detail="Invalid username or password")
 
-    created_on = user.created_on.strftime("%d %B") if user.created_on else None
-    user_out = {
-        "id": user.userID,
-        "name": user.name,
-        "email": user.email,
-        "role": user.role,
-        "created_on": created_on,
-        "status": user.status,
-    }
-    token = _create_token({"sub": user.username, "role": user.role})
-    return {"token": token, "user": user_out}
+    token = _create_token(
+        {
+            "sub": user.username,
+            "role": user.role,
+            "user_id": user.userID,
+        }
+    )
+    return {"token": token, "user": user_public_dict(user)}
 
 
 @router.post("/register")
@@ -81,14 +79,11 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(user)
 
-    created_on = user.created_on.strftime("%d %B") if user.created_on else None
-    user_out = {
-        "id": user.userID,
-        "name": user.name,
-        "email": user.email,
-        "role": user.role,
-        "created_on": created_on,
-        "status": user.status,
-    }
-    token = _create_token({"sub": user.username, "role": user.role})
-    return {"token": token, "user": user_out}
+    token = _create_token(
+        {
+            "sub": user.username,
+            "role": user.role,
+            "user_id": user.userID,
+        }
+    )
+    return {"token": token, "user": user_public_dict(user)}

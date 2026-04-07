@@ -6,7 +6,9 @@ from sqlalchemy.orm import Session
 
 from app.schemas import UserCreate, UserReplace
 from app.database import get_db
+from app.deps import get_current_user
 from app.models import User, Event, Category, EventPosterApplication
+from app.user_response import user_public_dict
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -14,15 +16,13 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 def _user_out(u: User):
-    return {
-        "id": u.userID,
-        "username": u.username,
-        "name": u.name,
-        "email": u.email,
-        "role": u.role,
-        "created_on": u.created_on.strftime("%d %B") if u.created_on else None,
-        "status": u.status,
-    }
+    return user_public_dict(u)
+
+
+@router.get("/me")
+def read_users_me(current_user: User = Depends(get_current_user)):
+    """Current user from JWT (``Authorization: Bearer <token>``)."""
+    return _user_out(current_user)
 
 
 @router.get("")
