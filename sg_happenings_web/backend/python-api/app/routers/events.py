@@ -191,6 +191,7 @@ def list_events(db: Session = Depends(get_db)):
                 "title": e.title,
                 "description": e.description,
                 "location": e.location,
+                "postal_code": e.postal_code,
                 "latitude": e.latitude,
                 "longitude": e.longitude,
                 "start_time": start_time,
@@ -223,6 +224,9 @@ def create_event(req: EventCreate, db: Session = Depends(get_db)):
 
     new_id = f"EVT-{db.query(Event).count() + 1:03d}"
 
+    lat = req.latitude
+    lng = req.longitude
+
     event = Event(
         eventID=new_id,
         eventPosterID=req.event_poster_id.strip(),
@@ -230,8 +234,9 @@ def create_event(req: EventCreate, db: Session = Depends(get_db)):
         title=req.title.strip(),
         description=req.description.strip() if req.description else None,
         location=req.location.strip(),
-        latitude=req.latitude,
-        longitude=req.longitude,
+        postal_code=(req.postal_code or "").strip() or None,
+        latitude=lat,
+        longitude=lng,
         start_datetime=req.start_time,
         end_datetime=req.end_time,
         capacity=req.capacity,
@@ -260,6 +265,7 @@ def create_event(req: EventCreate, db: Session = Depends(get_db)):
             "title": event.title,
             "description": event.description,
             "location": event.location,
+            "postal_code": event.postal_code,
             "latitude": event.latitude,
             "longitude": event.longitude,
             "start_time": isoformat_utc_z(event.start_datetime),
@@ -293,6 +299,7 @@ def get_event(event_id: str, db: Session = Depends(get_db)):
             "title": event.title,
             "description": event.description,
             "location": event.location,
+            "postal_code": event.postal_code,
             "latitude": event.latitude,
             "longitude": event.longitude,
             "start_time": isoformat_utc_z(event.start_datetime),
@@ -327,8 +334,11 @@ def replace_event(event_id: str, req: EventReplace, db: Session = Depends(get_db
     event.title = req.title.strip()
     event.description = req.description.strip() if req.description else None
     event.location = req.location.strip()
-    event.latitude = req.latitude
-    event.longitude = req.longitude
+    event.postal_code = (req.postal_code or "").strip() or None
+    lat = req.latitude
+    lng = req.longitude
+    event.latitude = lat
+    event.longitude = lng
     event.start_datetime = req.start_time
     event.end_datetime = req.end_time
     event.capacity = req.capacity
@@ -355,6 +365,7 @@ def replace_event(event_id: str, req: EventReplace, db: Session = Depends(get_db
             "title": event.title,
             "description": event.description,
             "location": event.location,
+            "postal_code": event.postal_code,
             "latitude": event.latitude,
             "longitude": event.longitude,
             "start_time": isoformat_utc_z(event.start_datetime),

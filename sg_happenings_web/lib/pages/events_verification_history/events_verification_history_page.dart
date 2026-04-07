@@ -206,6 +206,7 @@ class _MainAreaState extends State<_MainArea> {
                                   row['location'] ?? '',
                                   isLink: _looksLikeHttpUrl(row['location'] ?? ''),
                                 ),
+                                field('Postal Code', row['postal_code'] ?? ''),
                                 field(
                                   'Start DateTime (SGT)',
                                   formatSingaporeDateTime(row['start_datetime'] ?? ''),
@@ -496,6 +497,7 @@ class _MainAreaState extends State<_MainArea> {
                                 'title': (m['title'] ?? '').toString(),
                                 'description': (m['description'] ?? '').toString(),
                                 'location': (m['location'] ?? '').toString(),
+                                'postal_code': (m['postal_code'] ?? '').toString(),
                                 'start_datetime': (m['start_datetime'] ?? '').toString(),
                                 'end_datetime': (m['end_datetime'] ?? '').toString(),
                                 'capacity': (m['capacity'] ?? '').toString(),
@@ -543,7 +545,7 @@ class _MainAreaState extends State<_MainArea> {
                                         primary: false,
                                         physics: const ClampingScrollPhysics(),
                                         child: ConstrainedBox(
-                                          constraints: const BoxConstraints(minWidth: 2040),
+                                          constraints: const BoxConstraints(minWidth: 2180),
                                           child: _HistoryTable(
                                             rows: rows,
                                             onOpenDetails: (row) => _openDetails(context, row),
@@ -590,7 +592,7 @@ class _MainAreaState extends State<_MainArea> {
                                             primary: false,
                                             physics: const ClampingScrollPhysics(),
                                             child: ConstrainedBox(
-                                              constraints: const BoxConstraints(minWidth: 2040),
+                                              constraints: const BoxConstraints(minWidth: 2180),
                                               child: _HistoryTable(
                                                 rows: const [],
                                                 onOpenDetails: (_) {},
@@ -650,12 +652,13 @@ class _HistoryTable extends StatelessWidget {
         3: FixedColumnWidth(300),
         4: FixedColumnWidth(340),
         5: FixedColumnWidth(240),
-        6: FixedColumnWidth(210),
+        6: FixedColumnWidth(140),
         7: FixedColumnWidth(210),
-        8: FixedColumnWidth(120),
-        9: FixedColumnWidth(140),
-        10: FixedColumnWidth(170),
+        8: FixedColumnWidth(210),
+        9: FixedColumnWidth(120),
+        10: FixedColumnWidth(140),
         11: FixedColumnWidth(170),
+        12: FixedColumnWidth(170),
       },
       children: [
         TableRow(
@@ -667,6 +670,7 @@ class _HistoryTable extends StatelessWidget {
             _HeaderCell('Title'),
             _HeaderCell('Description'),
             _HeaderCell('Location'),
+            _HeaderCell('Postal Code'),
             _HeaderCell('Start DateTime (SGT)'),
             _HeaderCell('End DateTime (SGT)'),
             _HeaderCell('Capacity'),
@@ -685,6 +689,7 @@ class _HistoryTable extends StatelessWidget {
               _TableCell(r['title'] ?? '', onTap: () => onOpenDetails(r)),
               _TableCell(r['description'] ?? '', onTap: () => onOpenDetails(r)),
               _TableCell(r['location'] ?? '', onTap: () => onOpenDetails(r)),
+              _TableCell(r['postal_code'] ?? '', onTap: () => onOpenDetails(r)),
               _TableCell(
                 formatSingaporeDateTime(r['start_datetime'] ?? ''),
                 onTap: () => onOpenDetails(r),

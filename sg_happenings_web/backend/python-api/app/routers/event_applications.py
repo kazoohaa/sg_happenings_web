@@ -129,6 +129,7 @@ def list_event_applications(
                 "title": app_row.title,
                 "description": app_row.description or "",
                 "location": app_row.location,
+                "postal_code": app_row.postal_code,
                 "start_datetime": start_dt,
                 "end_datetime": end_dt,
                 "capacity": app_row.capacity,
@@ -167,6 +168,9 @@ def create_event_application(req: EventApplicationCreate, db: Session = Depends(
     if req.end_datetime <= req.start_datetime:
         raise HTTPException(status_code=400, detail="End time must be after start time")
 
+    lat = req.latitude
+    lng = req.longitude
+
     now = datetime.utcnow()
     new_id = _next_event_application_id(db)
 
@@ -177,8 +181,9 @@ def create_event_application(req: EventApplicationCreate, db: Session = Depends(
         title=req.title.strip(),
         description=req.description.strip() if req.description else "",
         location=req.location.strip(),
-        latitude=req.latitude,
-        longitude=req.longitude,
+        postal_code=(req.postal_code or "").strip() or None,
+        latitude=lat,
+        longitude=lng,
         start_datetime=req.start_datetime,
         end_datetime=req.end_datetime,
         capacity=req.capacity,
@@ -227,6 +232,7 @@ def create_event_application(req: EventApplicationCreate, db: Session = Depends(
         "title": app_row.title,
         "description": app_row.description or "",
         "location": app_row.location,
+        "postal_code": app_row.postal_code,
         "latitude": app_row.latitude,
         "longitude": app_row.longitude,
         "start_datetime": isoformat_utc_z(app_row.start_datetime),
@@ -272,8 +278,11 @@ def replace_pending_event_application(
     app_row.title = req.title.strip()
     app_row.description = req.description.strip() if req.description else ""
     app_row.location = req.location.strip()
-    app_row.latitude = req.latitude
-    app_row.longitude = req.longitude
+    app_row.postal_code = (req.postal_code or "").strip() or None
+    lat = req.latitude
+    lng = req.longitude
+    app_row.latitude = lat
+    app_row.longitude = lng
     app_row.start_datetime = req.start_datetime
     app_row.end_datetime = req.end_datetime
     app_row.capacity = req.capacity
@@ -300,6 +309,7 @@ def replace_pending_event_application(
         "title": app_row.title,
         "description": app_row.description or "",
         "location": app_row.location,
+        "postal_code": app_row.postal_code,
         "latitude": app_row.latitude,
         "longitude": app_row.longitude,
         "start_datetime": isoformat_utc_z(app_row.start_datetime),
@@ -395,6 +405,9 @@ def review_event_application(
     if cap is None or cap < 1:
         cap = 50
 
+    lat = app_row.latitude
+    lng = app_row.longitude
+
     new_id = _next_event_id(db)
     event = Event(
         eventID=new_id,
@@ -403,8 +416,9 @@ def review_event_application(
         title=app_row.title.strip(),
         description=app_row.description.strip() if app_row.description else None,
         location=app_row.location.strip(),
-        latitude=app_row.latitude,
-        longitude=app_row.longitude,
+        postal_code=(app_row.postal_code or "").strip() or None,
+        latitude=lat,
+        longitude=lng,
         start_datetime=app_row.start_datetime,
         end_datetime=app_row.end_datetime,
         capacity=int(cap),

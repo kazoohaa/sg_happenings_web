@@ -309,6 +309,7 @@ class _MainAreaState extends State<_MainArea> {
                                   row['location'] ?? '',
                                   isLink: _looksLikeHttpUrl(row['location'] ?? ''),
                                 ),
+                                field('Postal Code', row['postal_code'] ?? ''),
                                 field(
                                   'Start DateTime (SGT)',
                                   formatSingaporeDateTime(row['start_datetime'] ?? ''),
@@ -588,6 +589,7 @@ class _MainAreaState extends State<_MainArea> {
                               'title': (m['title'] ?? '').toString(),
                               'description': (m['description'] ?? '').toString(),
                               'location': (m['location'] ?? '').toString(),
+                              'postal_code': (m['postal_code'] ?? '').toString(),
                               'start_datetime': (m['start_datetime'] ?? '').toString(),
                               'end_datetime': (m['end_datetime'] ?? '').toString(),
                               'capacity': (m['capacity'] ?? '').toString(),
@@ -630,7 +632,7 @@ class _MainAreaState extends State<_MainArea> {
                                       primary: false,
                                       physics: const ClampingScrollPhysics(),
                                       child: ConstrainedBox(
-                                        constraints: const BoxConstraints(minWidth: 1994),
+                                        constraints: const BoxConstraints(minWidth: 2134),
                                         child: _EventsVerificationTable(
                                           rows: rows,
                                           onOpenDetails: (row) => _openDetails(context, row),
@@ -679,7 +681,7 @@ class _MainAreaState extends State<_MainArea> {
                                           primary: false,
                                           physics: const ClampingScrollPhysics(),
                                           child: ConstrainedBox(
-                                            constraints: const BoxConstraints(minWidth: 1994),
+                                            constraints: const BoxConstraints(minWidth: 2134),
                                             child: _EventsVerificationTable(
                                               rows: const [],
                                               onOpenDetails: (_) {},
@@ -746,12 +748,13 @@ class _EventsVerificationTable extends StatelessWidget {
         4: FixedColumnWidth(320),
         5: FixedColumnWidth(360),
         6: FixedColumnWidth(260),
-        7: FixedColumnWidth(220),
+        7: FixedColumnWidth(140),
         8: FixedColumnWidth(220),
-        9: FixedColumnWidth(140),
-        10: FixedColumnWidth(160),
-        11: FixedColumnWidth(190),
-        12: FixedColumnWidth(180),
+        9: FixedColumnWidth(220),
+        10: FixedColumnWidth(140),
+        11: FixedColumnWidth(160),
+        12: FixedColumnWidth(190),
+        13: FixedColumnWidth(180),
       },
       children: [
         TableRow(
@@ -764,6 +767,7 @@ class _EventsVerificationTable extends StatelessWidget {
             _HeaderCell('Title'),
             _HeaderCell('Description'),
             _HeaderCell('Location'),
+            _HeaderCell('Postal Code'),
             _HeaderCell('Start DateTime (SGT)'),
             _HeaderCell('End DateTime (SGT)'),
             _HeaderCell('Capacity'),
@@ -786,6 +790,7 @@ class _EventsVerificationTable extends StatelessWidget {
               _TableCell(r['title'] ?? '', onTap: () => onOpenDetails(r)),
               _TableCell(r['description'] ?? '', onTap: () => onOpenDetails(r)),
               _TableCell(r['location'] ?? '', onTap: () => onOpenDetails(r)),
+              _TableCell(r['postal_code'] ?? '', onTap: () => onOpenDetails(r)),
               _TableCell(
                 formatSingaporeDateTime(r['start_datetime'] ?? ''),
                 onTap: () => onOpenDetails(r),

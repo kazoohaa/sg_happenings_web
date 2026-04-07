@@ -67,6 +67,7 @@ class Event(Base):
     title = Column(String, nullable=False)
     description = Column(Text, nullable=True)
     location = Column(String, nullable=False)
+    postal_code = Column(String, nullable=True)
 
     latitude = Column(Float, nullable=True)
     longitude = Column(Float, nullable=True)
@@ -128,6 +129,7 @@ class EventApplication(Base):
     title = Column(String, nullable=False)
     description = Column(Text, nullable=False)
     location = Column(String, nullable=False)
+    postal_code = Column(String, nullable=True)
     latitude = Column(Float, nullable=True)
     longitude = Column(Float, nullable=True)
 

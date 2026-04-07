@@ -37,6 +37,7 @@ class _AddEventPageState extends State<AddEventPage> {
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _locationController = TextEditingController();
+  final _postalCodeController = TextEditingController();
   final _latController = TextEditingController();
   final _lngController = TextEditingController();
   final _capacityController = TextEditingController(text: '50');
@@ -72,6 +73,7 @@ class _AddEventPageState extends State<AddEventPage> {
     _titleController.dispose();
     _descriptionController.dispose();
     _locationController.dispose();
+    _postalCodeController.dispose();
     _latController.dispose();
     _lngController.dispose();
     _capacityController.dispose();
@@ -117,6 +119,7 @@ class _AddEventPageState extends State<AddEventPage> {
     _titleController.text = (e['title'] ?? '').toString();
     _descriptionController.text = (e['description'] ?? '').toString();
     _locationController.text = (e['location'] ?? '').toString();
+    _postalCodeController.text = (e['postal_code'] ?? '').toString();
     _latController.text = (e['latitude'] ?? '').toString();
     _lngController.text = (e['longitude'] ?? '').toString();
     _capacityController.text = (e['capacity'] ?? '').toString().isEmpty ? '50' : (e['capacity'] ?? '').toString();
@@ -300,11 +303,13 @@ class _AddEventPageState extends State<AddEventPage> {
     }
 
     final desc = _descriptionController.text.trim();
+    final postal = _postalCodeController.text.trim();
     final body = <String, dynamic>{
       'event_poster_id': _posterId,
       'category_ids': List<String>.from(_selectedCategoryIds),
       'title': _titleController.text.trim(),
       'location': _locationController.text.trim(),
+      'postal_code': postal,
       'start_time': singaporeWallToUtc(_start!).toIso8601String(),
       'end_time': singaporeWallToUtc(_end!).toIso8601String(),
       'capacity': cap,
@@ -861,6 +866,16 @@ class _AddEventPageState extends State<AddEventPage> {
                   controller: _locationController,
                   decoration: const InputDecoration(
                     labelText: 'Location *',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (v) => v == null || v.trim().isEmpty ? 'Required' : null,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _postalCodeController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Postal Code *',
                     border: OutlineInputBorder(),
                   ),
                   validator: (v) => v == null || v.trim().isEmpty ? 'Required' : null,

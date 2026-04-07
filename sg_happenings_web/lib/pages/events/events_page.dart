@@ -212,6 +212,7 @@ class _EventsListMainAreaState extends State<_EventsListMainArea> {
                                   s('location'),
                                   isLink: _looksLikeHttpUrl(s('location')),
                                 ),
+                                field('Postal Code', s('postal_code')),
                                 field('Start Time (SGT)', startT),
                                 field('End Time (SGT)', endT),
                                 field('Capacity', s('capacity')),
@@ -608,7 +609,7 @@ class _EventsListMainAreaState extends State<_EventsListMainArea> {
                                                   primary: false,
                                                   physics: const ClampingScrollPhysics(),
                                                   child: ConstrainedBox(
-                                                    constraints: const BoxConstraints(minWidth: 2334),
+                                                    constraints: const BoxConstraints(minWidth: 2474),
                                                     child: _EventsTable(
                                                       rows: const [],
                                                       onEdit: (_) async {},
@@ -644,6 +645,7 @@ class _EventsListMainAreaState extends State<_EventsListMainArea> {
                                       'title': (m['title'] ?? '').toString(),
                                       'description': (m['description'] ?? '').toString(),
                                       'location': (m['location'] ?? '').toString(),
+                                      'postal_code': (m['postal_code'] ?? '').toString(),
                                       'start_time': (m['start_time'] ?? '').toString(),
                                       'end_time': (m['end_time'] ?? '').toString(),
                                       'capacity': (m['capacity'] ?? '').toString(),
@@ -692,7 +694,7 @@ class _EventsListMainAreaState extends State<_EventsListMainArea> {
                                               primary: false,
                                               physics: const ClampingScrollPhysics(),
                                           child: ConstrainedBox(
-                                            constraints: const BoxConstraints(minWidth: 2334),
+                                            constraints: const BoxConstraints(minWidth: 2474),
                                                 child: _EventsTable(
                                                   rows: rows,
                                                   onEdit: (row) async {
@@ -817,12 +819,13 @@ class _EventsTable extends StatelessWidget {
         4: FixedColumnWidth(180), // Poster Name
         5: FixedColumnWidth(180), // Category Name
         6: FixedColumnWidth(260), // Location
-        7: FixedColumnWidth(220), // Start Time
-        8: FixedColumnWidth(220), // End Time
-        9: FixedColumnWidth(120), // Capacity
-        10: FixedColumnWidth(130), // Status
-        11: FixedColumnWidth(190), // Created At
-        12: FixedColumnWidth(140), // Actions
+        7: FixedColumnWidth(140), // Postal Code
+        8: FixedColumnWidth(220), // Start Time
+        9: FixedColumnWidth(220), // End Time
+        10: FixedColumnWidth(120), // Capacity
+        11: FixedColumnWidth(130), // Status
+        12: FixedColumnWidth(190), // Created At
+        13: FixedColumnWidth(140), // Actions
       },
       children: [
         TableRow(
@@ -837,6 +840,7 @@ class _EventsTable extends StatelessWidget {
             _HeaderCell('Poster Name'),
             _HeaderCell('Category Name'),
             _HeaderCell('Location'),
+            _HeaderCell('Postal Code'),
             _HeaderCell('Start Time (SGT)'),
             _HeaderCell('End Time (SGT)'),
             _HeaderCell('Capacity'),
@@ -858,6 +862,7 @@ class _EventsTable extends StatelessWidget {
             _Cell(r['event_poster_name']?.toString() ?? '', onTap: () => onOpenDetails(r)),
             _Cell(r['category_name']?.toString() ?? '', onTap: () => onOpenDetails(r)),
             _Cell(r['location']?.toString() ?? '', onTap: () => onOpenDetails(r)),
+            _Cell(r['postal_code']?.toString() ?? '', onTap: () => onOpenDetails(r)),
             _Cell(formatSingaporeDateTime((r['start_time'] ?? '').toString()), onTap: () => onOpenDetails(r)),
             _Cell(formatSingaporeDateTime((r['end_time'] ?? '').toString()), onTap: () => onOpenDetails(r)),
             _Cell(r['capacity']?.toString() ?? '', onTap: () => onOpenDetails(r)),

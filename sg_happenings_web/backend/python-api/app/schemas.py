@@ -51,6 +51,7 @@ class EventCreate(BaseModel):
     title: str
     description: str | None = None
     location: str
+    postal_code: str | None = None
     latitude: float | None = None
     longitude: float | None = None
     start_time: datetime
@@ -69,6 +70,7 @@ class EventReplace(BaseModel):
     title: str
     description: str | None = None
     location: str
+    postal_code: str | None = None
     latitude: float | None = None
     longitude: float | None = None
     start_time: datetime
@@ -105,6 +107,7 @@ class EventApplicationCreate(BaseModel):
     title: str = Field(..., min_length=1)
     description: str = ""
     location: str = Field(..., min_length=1)
+    postal_code: str | None = None
     latitude: float | None = None
     longitude: float | None = None
     start_datetime: datetime
@@ -121,6 +124,7 @@ class EventApplicationReplace(BaseModel):
     title: str = Field(..., min_length=1)
     description: str = ""
     location: str = Field(..., min_length=1)
+    postal_code: str | None = None
     latitude: float | None = None
     longitude: float | None = None
     start_datetime: datetime
