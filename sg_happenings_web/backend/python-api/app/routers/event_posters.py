@@ -4,14 +4,33 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.deps import get_current_user
 from app.models import EventPosterApplication, User
-from app.schemas import EventPosterStatusUpdate
+from app.schemas import EventPosterApplicationCreate, EventPosterStatusUpdate
 
 router = APIRouter(prefix="/event-posters", tags=["event-posters"])
 
 _ROLE_EVENT_POSTER = "Event Poster"
 _ROLE_USER = "User"
 _ROLE_ADMIN = "Admin"
+
+
+def _next_event_poster_application_id(db: Session) -> str:
+    """
+    Primary key for ``event_poster_applications``.
+    Uses a stable readable format and avoids collisions if rows were deleted.
+    """
+    n = int(db.query(EventPosterApplication).count() or 0) + 1
+    while True:
+        candidate = f"EPA-{n:03d}"
+        exists = (
+            db.query(EventPosterApplication)
+            .filter(EventPosterApplication.eventPosterApplicationID == candidate)
+            .first()
+        )
+        if not exists:
+            return candidate
+        n += 1
 
 
 def _apply_user_role_for_poster_decision(user: User, decision: str) -> None:
@@ -76,6 +95,49 @@ def list_event_posters(db: Session = Depends(get_db)):
         "event_posters": out,
         "pending_count": pending_count,
     }
+
+
+@router.post("")
+def create_event_poster_application(
+    req: EventPosterApplicationCreate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Create an ``event_poster_applications`` row for the logged-in user.
+    Rejects if a pending application already exists for this user.
+    """
+    uid = (current_user.userID or "").strip()
+    if not uid:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+    existing_pending = (
+        db.query(EventPosterApplication)
+        .filter(EventPosterApplication.userID == uid)
+        .filter(EventPosterApplication.status.ilike("pending"))
+        .first()
+    )
+    if existing_pending:
+        raise HTTPException(status_code=409, detail="You already have a pending event poster application")
+
+    now = datetime.utcnow()
+    app_row = EventPosterApplication(
+        eventPosterApplicationID=_next_event_poster_application_id(db),
+        userID=uid,
+        organization=(req.organization or "").strip() or None,
+        website=(req.website or "").strip() or None,
+        description=(req.description or "").strip() or None,
+        created_on=now,
+        reviewed_on=None,
+        reviewed_by=None,
+        status="Pending",
+    )
+    db.add(app_row)
+    db.commit()
+    db.refresh(app_row)
+
+    user = db.query(User).filter(User.userID == uid).first()
+    return {"event_poster": _serialize_application(app_row, user or current_user, db)}
 
 
 def _serialize_application(app_row: EventPosterApplication, user: User, db: Session) -> dict:

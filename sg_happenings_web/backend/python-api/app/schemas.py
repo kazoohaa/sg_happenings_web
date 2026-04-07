@@ -91,6 +91,14 @@ class EventPosterStatusUpdate(BaseModel):
     reviewed_by: str = Field(..., min_length=1, description="Admin user id (users.userID)")
 
 
+class EventPosterApplicationCreate(BaseModel):
+    """Create an event poster application (mobile/user)."""
+
+    organization: str | None = None
+    website: str | None = None
+    description: str | None = None
+
+
 class EventApplicationReview(BaseModel):
     """Approve or reject an event application (admin). Approving creates a published event."""
 
