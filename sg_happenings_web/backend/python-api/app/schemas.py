@@ -95,3 +95,35 @@ class EventApplicationReview(BaseModel):
     decision: str  # "approved" | "rejected"
     reviewed_by: str = Field(..., min_length=1, description="Admin user id (users.userID)")
     admin_remarks: str | None = None  # required body text when decision is rejected (validated in router)
+
+
+class EventApplicationCreate(BaseModel):
+    """Create a pending event application with optional media URLs."""
+
+    event_poster_id: str = Field(..., min_length=1, description="users.userID of the poster")
+    category_id: str = Field(..., min_length=1)
+    title: str = Field(..., min_length=1)
+    description: str = ""
+    location: str = Field(..., min_length=1)
+    latitude: float | None = None
+    longitude: float | None = None
+    start_datetime: datetime
+    end_datetime: datetime
+    capacity: int | None = Field(default=None, gt=0)
+    media_urls: list[str] = Field(default_factory=list)
+
+
+class EventApplicationReplace(BaseModel):
+    """Replace a **pending** event application (same fields as create)."""
+
+    event_poster_id: str = Field(..., min_length=1)
+    category_id: str = Field(..., min_length=1)
+    title: str = Field(..., min_length=1)
+    description: str = ""
+    location: str = Field(..., min_length=1)
+    latitude: float | None = None
+    longitude: float | None = None
+    start_datetime: datetime
+    end_datetime: datetime
+    capacity: int | None = Field(default=None, gt=0)
+    media_urls: list[str] = Field(default_factory=list)

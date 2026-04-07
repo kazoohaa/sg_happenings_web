@@ -11,13 +11,42 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.datetime_util import isoformat_utc_z
 from app.models import Category, Event, EventApplication, EventApplicationMedia, EventCategory, User
-from app.schemas import EventApplicationReview
+from app.schemas import EventApplicationCreate, EventApplicationReplace, EventApplicationReview
 
 router = APIRouter(prefix="/event-applications", tags=["event-applications"])
 
 
 def _next_event_id(db: Session) -> str:
     return f"EVT-{db.query(Event).count() + 1:03d}"
+
+
+def _next_event_application_id(db: Session) -> str:
+    """Primary key for ``event_applications`` — same ``ID-XX`` pattern as users/categories."""
+    return f"ID-{db.query(EventApplication).count() + 1:02d}"
+
+
+def _is_pending(app_row: EventApplication) -> bool:
+    return (app_row.reviewed_status or "").lower().strip() == "pending"
+
+
+def _sync_event_application_media(db: Session, application_id: str, urls: list[str]) -> None:
+    db.query(EventApplicationMedia).filter(
+        EventApplicationMedia.eventApplicationID == application_id
+    ).delete(synchronize_session=False)
+    i = 0
+    for raw in urls or []:
+        u = (raw or "").strip()
+        if not u:
+            continue
+        i += 1
+        mid = f"{application_id}-M-{i:02d}"
+        db.add(
+            EventApplicationMedia(
+                eventApplicationMediaID=mid,
+                eventApplicationID=application_id,
+                mediaURL=u,
+            )
+        )
 
 
 @router.get("")
@@ -117,6 +146,183 @@ def list_event_applications(
         "event_applications": out,
         "pending_count": int(pending_count or 0),
     }
+
+
+@router.post("")
+def create_event_application(req: EventApplicationCreate, db: Session = Depends(get_db)):
+    """
+    Insert ``event_applications`` and related ``event_application_media`` rows.
+    New applications start with ``reviewed_status`` **Pending**.
+    """
+    poster_id = req.event_poster_id.strip()
+    poster = db.query(User).filter(User.userID == poster_id).first()
+    if not poster:
+        raise HTTPException(status_code=404, detail="Event poster (user) not found")
+
+    category_id = req.category_id.strip()
+    category = db.query(Category).filter(Category.categoryID == category_id).first()
+    if not category:
+        raise HTTPException(status_code=404, detail="Category not found")
+
+    if req.end_datetime <= req.start_datetime:
+        raise HTTPException(status_code=400, detail="End time must be after start time")
+
+    now = datetime.utcnow()
+    new_id = _next_event_application_id(db)
+
+    app_row = EventApplication(
+        eventApplicationID=new_id,
+        eventPosterID=poster_id,
+        categoryID=category_id,
+        title=req.title.strip(),
+        description=req.description.strip() if req.description else "",
+        location=req.location.strip(),
+        latitude=req.latitude,
+        longitude=req.longitude,
+        start_datetime=req.start_datetime,
+        end_datetime=req.end_datetime,
+        capacity=req.capacity,
+        reviewed_status="Pending",
+        admin_remarks=None,
+        reviewed_by=None,
+        reviewed_on=None,
+        created_on=now,
+        updated_on=now,
+    )
+    db.add(app_row)
+    db.flush()
+
+    i = 0
+    for raw in req.media_urls or []:
+        u = (raw or "").strip()
+        if not u:
+            continue
+        i += 1
+        mid = f"{new_id}-M-{i:02d}"
+        db.add(
+            EventApplicationMedia(
+                eventApplicationMediaID=mid,
+                eventApplicationID=new_id,
+                mediaURL=u,
+            )
+        )
+
+    db.commit()
+    db.refresh(app_row)
+
+    media_out = [
+        m.mediaURL
+        for m in (
+            db.query(EventApplicationMedia)
+            .filter(EventApplicationMedia.eventApplicationID == new_id)
+            .order_by(EventApplicationMedia.eventApplicationMediaID.asc())
+            .all()
+        )
+    ]
+
+    return {
+        "application_id": app_row.eventApplicationID,
+        "event_poster_id": app_row.eventPosterID,
+        "category_id": app_row.categoryID,
+        "title": app_row.title,
+        "description": app_row.description or "",
+        "location": app_row.location,
+        "latitude": app_row.latitude,
+        "longitude": app_row.longitude,
+        "start_datetime": isoformat_utc_z(app_row.start_datetime),
+        "end_datetime": isoformat_utc_z(app_row.end_datetime),
+        "capacity": app_row.capacity,
+        "reviewed_status": (app_row.reviewed_status or "").lower(),
+        "media_urls": media_out,
+    }
+
+
+@router.put("/{application_id}")
+def replace_pending_event_application(
+    application_id: str,
+    req: EventApplicationReplace,
+    db: Session = Depends(get_db),
+):
+    """
+    Replace fields on a **pending** application only. Replaces ``event_application_media`` from ``media_urls``.
+    """
+    aid = application_id.strip()
+    app_row = db.query(EventApplication).filter(EventApplication.eventApplicationID == aid).first()
+    if not app_row:
+        raise HTTPException(status_code=404, detail="Event application not found")
+    if not _is_pending(app_row):
+        raise HTTPException(status_code=400, detail="Only pending applications can be edited")
+
+    poster_id = req.event_poster_id.strip()
+    poster = db.query(User).filter(User.userID == poster_id).first()
+    if not poster:
+        raise HTTPException(status_code=404, detail="Event poster (user) not found")
+
+    category_id = req.category_id.strip()
+    category = db.query(Category).filter(Category.categoryID == category_id).first()
+    if not category:
+        raise HTTPException(status_code=404, detail="Category not found")
+
+    if req.end_datetime <= req.start_datetime:
+        raise HTTPException(status_code=400, detail="End time must be after start time")
+
+    now = datetime.utcnow()
+    app_row.eventPosterID = poster_id
+    app_row.categoryID = category_id
+    app_row.title = req.title.strip()
+    app_row.description = req.description.strip() if req.description else ""
+    app_row.location = req.location.strip()
+    app_row.latitude = req.latitude
+    app_row.longitude = req.longitude
+    app_row.start_datetime = req.start_datetime
+    app_row.end_datetime = req.end_datetime
+    app_row.capacity = req.capacity
+    app_row.updated_on = now
+
+    _sync_event_application_media(db, aid, req.media_urls or [])
+    db.commit()
+    db.refresh(app_row)
+
+    media_out = [
+        m.mediaURL
+        for m in (
+            db.query(EventApplicationMedia)
+            .filter(EventApplicationMedia.eventApplicationID == aid)
+            .order_by(EventApplicationMedia.eventApplicationMediaID.asc())
+            .all()
+        )
+    ]
+
+    return {
+        "application_id": app_row.eventApplicationID,
+        "event_poster_id": app_row.eventPosterID,
+        "category_id": app_row.categoryID,
+        "title": app_row.title,
+        "description": app_row.description or "",
+        "location": app_row.location,
+        "latitude": app_row.latitude,
+        "longitude": app_row.longitude,
+        "start_datetime": isoformat_utc_z(app_row.start_datetime),
+        "end_datetime": isoformat_utc_z(app_row.end_datetime),
+        "capacity": app_row.capacity,
+        "reviewed_status": (app_row.reviewed_status or "").lower(),
+        "media_urls": media_out,
+    }
+
+
+@router.delete("/{application_id}")
+def delete_pending_event_application(application_id: str, db: Session = Depends(get_db)):
+    """Delete a **pending** application and its media rows."""
+    aid = application_id.strip()
+    app_row = db.query(EventApplication).filter(EventApplication.eventApplicationID == aid).first()
+    if not app_row:
+        raise HTTPException(status_code=404, detail="Event application not found")
+    if not _is_pending(app_row):
+        raise HTTPException(status_code=400, detail="Only pending applications can be deleted")
+
+    db.delete(app_row)
+    db.commit()
+    return {"ok": True, "application_id": aid}
 
 
 @router.patch("/{application_id}/review")
