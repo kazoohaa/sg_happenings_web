@@ -10,14 +10,11 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.datetime_util import isoformat_utc_z
+from app.event_ids import next_evt_event_id
 from app.models import Category, Event, EventApplication, EventApplicationMedia, EventCategory, User
 from app.schemas import EventApplicationCreate, EventApplicationReplace, EventApplicationReview
 
 router = APIRouter(prefix="/event-applications", tags=["event-applications"])
-
-
-def _next_event_id(db: Session) -> str:
-    return f"EVT-{db.query(Event).count() + 1:03d}"
 
 
 def _next_event_application_id(db: Session) -> str:
@@ -408,7 +405,7 @@ def review_event_application(
     lat = app_row.latitude
     lng = app_row.longitude
 
-    new_id = _next_event_id(db)
+    new_id = next_evt_event_id(db)
     event = Event(
         eventID=new_id,
         eventPosterID=app_row.eventPosterID,

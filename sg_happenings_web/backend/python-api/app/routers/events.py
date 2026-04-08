@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.datetime_util import isoformat_utc_z
+from app.event_ids import next_evt_event_id
 from app.media_storage_cleanup import try_delete_managed_stored_url
 from app.models import Event, EventCategory, EventMedia, User, Category
 from app.schemas import EventCreate, EventReplace, EventStatusUpdate
@@ -222,7 +223,7 @@ def create_event(req: EventCreate, db: Session = Depends(get_db)):
     if req.end_time <= req.start_time:
         raise HTTPException(status_code=400, detail="End time must be after start time")
 
-    new_id = f"EVT-{db.query(Event).count() + 1:03d}"
+    new_id = next_evt_event_id(db)
 
     lat = req.latitude
     lng = req.longitude
