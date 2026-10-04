@@ -9,6 +9,13 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  http: ^1.2.2
+  go_router: ^14.2.0
+  flutter_dotenv: ^6.0.0
+  flutter_bloc: ^9.1.1
+  equatable: ^2.0.8
+  file_picker: ^10.3.10
+  video_player: ^2.11.1
 
 dev_dependencies:
   flutter_test:
@@ -17,3 +24,6 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/SG_Happenings_Logo.png
+    - assets/SG_Happenings_Logo_Vertical.png
